@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Privacidade · StayOn</title>
+<meta name="description" content="O que o StayOn guarda, onde guarda, o que sai do aparelho e como apagar tudo." />
+<link rel="icon" href="assets/favicon.png" />
+<style>
+  :root { --fundo: #040508; --texto: #F2F3F5; --medio: #C9CBD1; --fraco: #B0B3BA; --fio: rgba(255, 255, 255, .1); --ambar: #FF9F1A; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fundo); color: var(--medio); font: 16px/1.65 ui-sans-serif, system-ui, sans-serif; }
+  main { max-width: 68ch; margin-inline: auto; padding: 56px 20px 80px; }
+  a { color: var(--ambar); }
+  :focus-visible { outline: 2px solid var(--ambar); outline-offset: 3px; border-radius: 4px; }
+  h1, h2 { color: var(--texto); font-weight: 500; letter-spacing: -.02em; line-height: 1.2; }
+  h1 { margin: 28px 0 8px; font-size: 36px; }
+  h2 { margin: 40px 0 0; padding-top: 28px; border-top: 1px solid var(--fio); font-size: 21px; }
+  p, ul { margin: 12px 0 0; }
+  ul { padding-left: 20px; }
+  li + li { margin-top: 6px; }
+  strong { color: var(--texto); font-weight: 500; }
+  .data { color: var(--fraco); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <a href="./">StayOn</a>
+  <h1>Privacidade</h1>
+  <p class="data">Vale a partir de 23 de dezembro de 2026.</p>
+  <p>O StayOn não tem conta, servidor próprio, anúncios nem ferramenta de análise de uso. O que você cria fica no seu aparelho.</p>
+
+  <h2>O que fica guardado</h2>
+  <p>Nome, áreas de foco, tarefas, hábitos, rotina, agenda, compromissos, sessões de foco, reflexões e a lista de aplicativos que você escolheu bloquear.</p>
+  <ul>
+    <li><strong>No Android</strong>, esses registros são gravados cifrados e a chave fica no cofre do sistema. O serviço de bloqueio guarda à parte, em área privada do aplicativo e sem essa cifra, os identificadores dos apps bloqueados, o modo e o fim da sessão. Nada disso entra no backup do Android.</li>
+    <li><strong>No navegador</strong>, os registros e a chave ficam no armazenamento do próprio navegador. Quem tem acesso a esse perfil do navegador consegue abrir os dados, e limpar os dados do site apaga tudo.</li>
+  </ul>
+
+  <h2>Permissão de Acessibilidade</h2>
+  <p>É opcional e serve só para o bloqueio. Com ela, o Android informa ao StayOn qual aplicativo acabou de abrir. Se ele estiver na sua lista durante uma sessão, o StayOn volta para a tela inicial ou mostra um aviso, conforme o modo escolhido.</p>
+  <p>O serviço <strong>não lê o conteúdo da tela</strong>, não registra os aplicativos que você abre e não envia essa informação a ninguém. Para montar a lista de escolha, o app consulta no próprio aparelho os aplicativos que aparecem na gaveta.</p>
+  <p>Você pode desligar a permissão a qualquer momento nos ajustes de Acessibilidade do Android, ou retirar o consentimento em Apps bloqueados.</p>
+
+  <h2>O que sai do aparelho</h2>
+  <p>Ao abrir a tela de feriados, o app consulta a <a href="https://brasilapi.com.br">BrasilAPI</a> e envia o ano pesquisado. Como em qualquer acesso à internet, o serviço recebe também o seu endereço IP. Nenhum dado criado por você vai junto.</p>
+  <p>Este site carrega fontes do Google Fonts na página inicial, e o APK é baixado do GitHub. Os dois serviços recebem o seu endereço IP.</p>
+
+  <h2>Como apagar</h2>
+  <p>Em <strong>Perfil → Apagar todos os dados</strong>, o app remove os registros e destrói a chave. Desinstalar o aplicativo também remove tudo. Não existe cópia para recuperar depois.</p>
+
+  <h2>Contato</h2>
+  <p>Dúvidas e pedidos: <a href="https://github.com/BeiruthDEV/StayOn/issues">github.com/BeiruthDEV/StayOn/issues</a>. A página é pública, então não escreva dados pessoais lá.</p>
+</main>
+</body>
+</html>

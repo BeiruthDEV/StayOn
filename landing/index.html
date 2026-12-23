@@ -3,946 +3,1785 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>StayOn</title>
-<meta name="description" content="App de foco para Android que fecha de verdade os aplicativos que você escolher. Grátis, sem conta, sem servidor, código aberto." />
+<title>StayOn: app grátis que bloqueia distrações no Android</title>
+<meta name="description" content="Sua mão abre o Instagram sozinha. O StayOn te devolve para a tela inicial. App de foco grátis para Android, sem conta, sem anúncios e de código aberto." />
+<meta name="theme-color" content="#060507" />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:title" content="Sua mão abre o Instagram. O StayOn fecha." />
+<meta property="og:description" content="App grátis para Android: durante o foco, os apps que te distraem não abrem. Sem conta e sem anúncios." />
 <link rel="icon" href="assets/favicon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
-<script>document.documentElement.classList.add('js');</script>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" />
+<link id="letras" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" media="print" onload="this.media='all'" />
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400..800&display=swap" /></noscript>
+<script>
+  // js: há script. mov: há script e a pessoa aceita movimento. Sem elas a página é a mesma, parada.
+  (function (h) {
+    h.classList.add('js');
+    // Recarregar abre sempre no começo: o clique em "Baixar" deixa #caminhos no endereço e o navegador voltaria para lá.
+    // Link direto segue valendo, e voltar de outra página devolve o lugar em que a pessoa estava.
+    var nav = performance.getEntriesByType('navigation')[0], tipo = nav && nav.type, mexeu = false;
+    history.scrollRestoration = 'manual';
+    addEventListener('pagehide', function () { try { sessionStorage.setItem('lugar', scrollY); } catch (e) {} });
+    if (tipo === 'reload') {
+      if (location.hash) history.replaceState(null, '', location.href.split('#')[0]);
+      ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (t) { addEventListener(t, function () { mexeu = true; }, { once: true, passive: true }); });
+      addEventListener('load', function () { if (!mexeu && !location.hash) scrollTo({ top: 0, behavior: 'instant' }); });
+    } else if (tipo === 'back_forward') {
+      addEventListener('DOMContentLoaded', function () { try { var y = sessionStorage.getItem('lugar'); if (y !== null) scrollTo({ top: +y, behavior: 'instant' }); } catch (e) {} });
+    }
+    // Sem o filme, quem trata o voltar dentro da página é daqui.
+    addEventListener('popstate', function () { if (h.classList.contains('mov')) return; var el = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); else scrollTo(0, 0); });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // O filme precisa de WebGL2. Sem ele, a versão parada tem tudo.
+    var c = document.createElement('canvas');
+    if (!c.getContext('webgl2') || !('DecompressionStream' in window)) return;
+    h.classList.add('mov');
+    // Se o script da página quebrar, nada pode ficar escondido.
+    addEventListener('error', function (e) { if (e.error && !h.classList.contains('entrou')) h.className = ''; });
+  })(document.documentElement);
+</script>
 <style>
+  /* Enquanto as letras não chegam, a Arial do aparelho ocupa exatamente o lugar delas: nada pula na troca. */
+  @font-face { font-family: 'Jakarta reserva'; src: local('Arial'), local('Liberation Sans'), local('Roboto'); font-weight: 400 800; size-adjust: 107%; ascent-override: 97%; descent-override: 20.7%; line-gap-override: 0%; }
   :root {
-    /* Fundo profundo, nunca preto puro: as bordas translúcidas precisam de
-       alguma luz embaixo para existirem. */
-    --fundo: #040508;
-    --superficie: #090B0F;
-    --alta: #0F1116;
-    --fio: rgba(255, 255, 255, .07);
-    --fio-forte: rgba(255, 255, 255, .13);
+    /* 60 / 30 / 10. O âmbar é o mesmo do aplicativo (theme/colors.ts). */
+    --color-primary: #060507;    /* preto veludo: a sala escura */
+    --color-secondary: #C9CCD2;  /* prata lunar: texto, suporte e luzes */
+    --color-accent: #FF9F1A;     /* âmbar letreiro: luz acesa e ação principal */
 
-    --texto: #F2F3F5;
-    /* Cinzas levantados para 80%, 72% e 62% de branco sobre o fundo. */
-    --medio: #C9CBD1;
-    --fraco: #B0B3BA;
-    --apagado: #9DA0A8;
+    --veludo-alto: #151317;
+    --veludo-fio: #2A272D;
+    --prata-clara: #ECEDF0;
+    --texto-cor: #DBDDE2;
+    --prata-media: #B4B7BF;
+    --ambar-luz: #FFC870;
 
-    /* Duas cores, ambas vindas do app, ambas presas a um significado:
-       verde é o que está vivo, rosa é o que foi barrado. */
-    --vivo: #8FD9A8;
-    --rosa: #EFA3A3;
-    --rosa-fundo: #1A0F11;
-    --rosa-fio: rgba(239, 163, 163, .22);
+    --letra: 'Plus Jakarta Sans', 'Jakarta reserva', ui-sans-serif, system-ui, sans-serif;
 
-    --sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
-    --mono: 'Geist Mono', ui-monospace, 'SF Mono', monospace;
-    --limite: 1080px;
-    --curva: cubic-bezier(.22, 1, .36, 1);
+    --expo: cubic-bezier(.16, 1, .3, 1);
+    --sai: cubic-bezier(.23, 1, .32, 1);
+
+    --u: clamp(.64px, min(calc(100vw / 1440), calc(100svh / 860)), 1.6px);
+    --margem: calc(44 * var(--u));
+    /* Uma grade só: todo texto e todo objeto de cena moram nestes 1120 centrais. */
+    --lado: max(var(--margem), calc(50% - 560 * var(--u)));
+    --t0: calc(150 * var(--u));
+    --t1: calc(96 * var(--u));
+    --t15: calc(68 * var(--u));
+    --t2: calc(50 * var(--u));
+    --t3: max(21px, calc(29 * var(--u)));
+    --p: max(18px, calc(23.5 * var(--u)));
+    /* Um passo só entre as peças de um bloco: título, texto, ação. */
+    --e1: calc(16 * var(--u)); --e2: calc(28 * var(--u)); --e3: calc(40 * var(--u));
   }
 
   *, *::before, *::after { box-sizing: border-box; }
-
-  html { scroll-behavior: smooth; }
-
-  body {
-    margin: 0;
-    background: var(--fundo);
-    color: var(--texto);
-    font-family: var(--sans);
-    font-size: 16px;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-  }
-
+  html { -webkit-text-size-adjust: 100%; background: var(--color-primary); }
+  body { margin: 0; background: var(--color-primary); color: var(--texto-cor); font: 500 var(--p)/1.6 var(--letra); letter-spacing: .002em; word-spacing: .07em; -webkit-font-smoothing: antialiased; overflow-x: clip; }
   a { color: inherit; }
+  button { font: inherit; color: inherit; }
+  img, svg, canvas { display: block; }
+  p, h1, h2, h3, ol, ul { margin: 0; }
+  p, li { text-wrap: pretty; }
+  ul, ol { padding: 0; list-style: none; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; border-radius: 6px; }
 
-  :focus-visible { outline: 2px solid var(--texto); outline-offset: 3px; border-radius: 6px; }
+  .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .pular { position: fixed; left: 12px; top: -80px; z-index: 90; padding: 12px 18px; background: var(--color-accent); color: var(--color-primary); font-weight: 600; }
+  .pular:focus { top: 12px; }
 
-  section { scroll-margin-top: 92px; }
-
-  .faixa { width: 100%; max-width: var(--limite); margin-inline: auto; padding-inline: 20px; }
-
-  /* O mono é a voz estrutural da página: carimbo de tempo, nome de pacote,
-     medida, estado. Tudo que é dado da máquina. */
-  .mono {
-    font-family: var(--mono);
-    font-size: 11px;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    color: var(--fraco);
-  }
-
-  .js .sobe { opacity: 0; transform: translateY(22px); transition: opacity .7s var(--curva), transform .7s var(--curva); }
-  .js .sobe.dentro { opacity: 1; transform: none; }
-
-  /* ---------- nav flutuante ---------- */
-
-  .topo { position: sticky; top: 14px; z-index: 30; padding-inline: 20px; }
-
-  .pilula {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 20px;
-    max-width: var(--limite);
-    margin-inline: auto;
-    padding: 9px 9px 9px 18px;
-    border: 1px solid var(--fio);
-    border-radius: 999px;
-    background: rgba(9, 11, 15, .78);
-    backdrop-filter: blur(16px);
-  }
-
-  .marca { display: flex; align-items: center; gap: 9px; font-weight: 600; letter-spacing: -.01em; text-decoration: none; }
-  .marca img { height: 19px; width: auto; display: block; transition: transform .35s var(--curva); }
-  .marca:hover img { transform: rotate(-10deg); }
-
-  .menu { display: flex; gap: 26px; }
-  .menu a { font-size: 14px; color: var(--medio); text-decoration: none; transition: color .18s; }
-  .menu a:hover { color: var(--texto); }
-
-  @media (max-width: 780px) { .menu { display: none; } }
-
-  /* ---------- botões ---------- */
+  /* Quanto maior a letra, mais fechada; quanto menor, mais solta. */
+  h1, h2, .t1 { font: 700 var(--t1)/1.12 var(--letra); letter-spacing: -.032em; word-spacing: .06em; color: var(--prata-clara); text-wrap: balance; }
+  h2.menor, h3.menor { font: 700 var(--t15)/1.16 var(--letra); letter-spacing: -.028em; word-spacing: .06em; color: var(--prata-clara); text-wrap: balance; }
+  .t2 { font: 700 var(--t2)/1.22 var(--letra); letter-spacing: -.024em; word-spacing: .06em; color: var(--prata-clara); }
+  .t2.leve { font-weight: 600; color: var(--color-secondary); }
+  .t3 { font: 600 var(--t3)/1.42 var(--letra); letter-spacing: -.008em; word-spacing: .06em; color: var(--prata-clara); }
+  .enorme { font: 700 var(--t0)/1.14 var(--letra); letter-spacing: -.035em; word-spacing: .06em; color: var(--prata-clara); }
+  .nota { font-size: max(16px, calc(19 * var(--u))); color: var(--color-secondary); }
+  .largo-so { display: inline; }
+  .curto { display: none; }
+  .pe-so { display: none; }
 
   .botao {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    padding: 12px 20px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-    font-size: 14.5px;
-    font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
-    transition: transform .25s var(--curva), background .2s, border-color .2s, box-shadow .25s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    min-height: max(50px, calc(58 * var(--u))); padding: 0 calc(28 * var(--u));
+    border: 0; border-radius: 99px;
+    font-weight: 700; letter-spacing: 0; word-spacing: .08em; font-size: max(17px, calc(19.5 * var(--u))); text-decoration: none; white-space: nowrap; cursor: pointer;
+    position: relative; isolation: isolate; overflow: clip;
+    transition: transform .16s var(--sai), background-color .25s ease, border-color .25s ease, box-shadow .35s ease;
   }
-
   .botao:active { transform: scale(.97); }
-  .claro { background: var(--texto); color: #050609; }
-  .claro:hover { background: #fff; transform: translateY(-2px); box-shadow: 0 12px 30px rgba(242, 243, 245, .16); }
-  .vazado { border-color: var(--fio-forte); color: var(--texto); }
-  .vazado:hover { background: var(--alta); transform: translateY(-2px); }
-
-  /* ---------- herói ---------- */
-
-  .heroi { padding-block: 86px 0; text-align: center; }
-
-  .selo {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 7px 15px 7px 13px;
-    border: 1px solid var(--fio);
-    border-radius: 999px;
-    background: var(--superficie);
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--medio);
+  /* Âmbar como lâmpada: luz de cima, borda acesa e o calor que ela joga em volta. */
+  .botao.ambar { background: linear-gradient(180deg, #FFC062, #FFA326 46%, #F28C06); color: #1A0F02; box-shadow: inset 0 1px 0 rgba(255, 240, 214, .75), inset 0 -1px 0 rgba(110, 52, 0, .35), 0 0 0 1px rgba(255, 159, 26, .28), 0 10px 34px -10px rgba(255, 146, 10, .55); }
+  .botao.ambar::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(105deg, transparent 32%, rgba(255, 246, 228, .62) 50%, transparent 68%); translate: -110% 0; }
+  .botao.escuro { background: linear-gradient(180deg, rgba(58, 54, 63, .72), rgba(28, 26, 31, .82)); box-shadow: inset 0 1px 0 rgba(236, 237, 240, .14), inset 0 0 0 1px rgba(201, 204, 210, .15); color: var(--prata-clara); }
+  .botao.claro { background: linear-gradient(180deg, #fff, #DCDEE4); box-shadow: inset 0 1px 0 #fff, 0 10px 34px -12px rgba(201, 204, 210, .4); color: var(--color-primary); }
+  .botao svg { width: 1.05em; height: 1.05em; flex: none; transition: transform .35s var(--expo); }
+  @media (hover: hover) and (pointer: fine) {
+    .botao.ambar:hover { box-shadow: inset 0 1px 0 rgba(255, 246, 228, .9), inset 0 -1px 0 rgba(110, 52, 0, .3), 0 0 0 1px rgba(255, 184, 82, .6), 0 14px 46px -8px rgba(255, 146, 10, .8); }
+    .botao.ambar:hover::before { translate: 110% 0; transition: translate .8s var(--expo); }
+    .botao.ambar:hover svg { transform: translateY(2px); }
+    .botao.escuro:hover { box-shadow: inset 0 1px 0 rgba(236, 237, 240, .24), inset 0 0 0 1px rgba(201, 204, 210, .42); }
   }
 
-  .ponto-vivo {
-    position: relative;
-    width: 6px; height: 6px; border-radius: 999px; flex: none;
-    background: var(--vivo);
+  .led { display: block; width: 100%; height: auto; }
+  .led circle { fill: #232025; }
+  .led circle.a { fill: var(--color-accent); }
+
+  /* ---------- cabeçalho ---------- */
+
+  .topo { position: relative; z-index: 45; display: flex; align-items: center; justify-content: space-between; padding: calc(24 * var(--u)) var(--margem); }
+  .marca { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; font-size: max(18px, calc(21 * var(--u))); letter-spacing: -.03em; text-decoration: none; color: var(--prata-clara); }
+  .marca img { height: max(17px, calc(19 * var(--u))); width: auto; }
+  .topo nav { position: relative; display: flex; align-items: center; gap: 8px; }
+  .topo .botao { min-height: 44px; padding: 0 22px; font-size: max(16px, calc(17 * var(--u))); }
+  .abre { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: none; cursor: pointer; font-weight: 600; font-size: max(16px, calc(17 * var(--u))); color: var(--prata-clara); transition: background-color .2s ease; }
+  .abre svg { width: 14px; }
+  .abre path { transition: transform .3s var(--sai); transform-origin: 7px 7px; }
+  .abre[aria-expanded='true'] path:first-child { transform: translateY(2.5px) rotate(45deg); }
+  .abre[aria-expanded='true'] path:last-child { transform: translateY(-2.5px) rotate(-45deg); }
+  @media (hover: hover) and (pointer: fine) { .abre:hover { background: rgba(163, 166, 174, .16); } }
+  .menu { position: absolute; right: 0; top: calc(100% + 10px); width: min(340px, 100vw - 36px); padding: 14px 22px 16px; border-radius: 20px; background: rgba(24, 22, 27, .97); box-shadow: 0 0 0 1px rgba(201, 204, 210, .16), 0 30px 80px rgba(0, 0, 0, .6); color: var(--prata-clara); transform-origin: 78% 0; transform: scale(.94) translateY(-8px); opacity: 0; filter: blur(6px); visibility: hidden; transition: transform .2s ease, opacity .16s ease, filter .2s ease, visibility 0s .2s; }
+  .menu.aberto { transform: none; opacity: 1; filter: none; visibility: visible; transition: transform .38s var(--expo), opacity .2s ease, filter .3s ease, visibility 0s; }
+  .menu a { display: flex; align-items: center; min-height: 46px; text-decoration: none; }
+  .menu .maiores a { font: 700 25px/1.2 var(--letra); letter-spacing: -.035em; min-height: 52px; }
+  .menu .menores { display: flex; gap: 26px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--veludo-fio); font-size: 16px; }
+  @media (hover: hover) and (pointer: fine) { .menu a:hover { color: var(--color-accent); } }
+  html:not(.js) :is(.menu, .abre) { display: none; }
+
+  /* ---------- a página parada: sem script ou com movimento reduzido ---------- */
+
+  .mundo, .aparelho, .relogio { display: none; }
+  .pagina { position: relative; }
+  .cena .preso { padding: calc(110 * var(--u)) var(--margem); max-width: 1500px; margin: 0 auto; }
+  .cena .bloco + .bloco { margin-top: 40px; }
+  .bloco > * + p, .tarefas div > p { margin-top: var(--e2); max-width: 36ch; }
+  .bloco > .botao, .tarefas .botao { margin-top: var(--e3); }
+  .fone.parado { width: min(300px, 70vw); height: auto; margin-top: 50px; }
+  .fones.parado { display: flex; flex-wrap: wrap; align-items: center; gap: 30px; margin-top: 50px; }
+  .fones.parado img { width: min(270px, 40vw); height: auto; }
+  .abertura .led.parado { max-width: 860px; margin-bottom: 40px; }
+  .chamada { max-width: 46ch; margin-top: 26px; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: var(--e2) 0 var(--e1); }
+  .preco .zero { font: 700 min(calc(210 * var(--u)), 20vw)/1.1 var(--letra); letter-spacing: -.05em; color: var(--prata-clara); }
+  .cifrao { display: none; }
+  .tarefas, .passos { margin-top: 50px; display: grid; gap: 40px; }
+  .tarefas h3 { font-size: calc(64 * var(--u)); }
+  .minutos b { font: 700 calc(64 * var(--u))/1 var(--letra); letter-spacing: -.05em; color: var(--color-accent); }
+  .passos p { margin-top: var(--e2); max-width: 40ch; }
+  .cifra b { display: block; font: 700 calc(132 * var(--u))/1 var(--letra); letter-spacing: -.04em; margin-bottom: var(--e1); color: var(--color-accent); white-space: nowrap; }
+  .cifra + h3 { margin-top: var(--e3); }
+  .bloco h3 + p { margin-top: var(--e1); }
+  .exemplo { margin-top: 26px; font-size: max(16px, calc(18 * var(--u))); color: var(--prata-media); }
+  .credos { margin-top: 40px; display: grid; gap: 26px; }
+  .credos p { margin-top: 8px; max-width: 40ch; }
+  @media (min-width: 821px) {
+    html:not(.mov) .cena .preso:has(> .fone) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: calc(80 * var(--u)); align-content: center; }
+    html:not(.mov) .cena .preso:has(> .fone) > * { grid-column: 1; }
+    html:not(.mov) .cena .preso > .fone { grid-column: 2; grid-row: 1 / span 9; align-self: center; width: calc(330 * var(--u)); margin: 0 calc(90 * var(--u)) 0 0; }
+    html:not(.mov) .tarefas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 60px 40px; }
+    html:not(.mov) .tarefas h3 { font-size: calc(46 * var(--u)); }
+    html:not(.mov) .passos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    html:not(.mov) .credos li { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: baseline; }
+    html:not(.mov) .fones { justify-content: space-between; }
   }
 
-  /* O pulso cresce por transform e some por opacity, que são as duas
-     propriedades que o navegador anima sem repintar nada. Animar box-shadow
-     repintava a cada quadro, e como a barra de cima tem backdrop-filter, o
-     desfoque dela era recalculado junto — o que aparecia como piscada na
-     página inteira. */
-  .ponto-vivo::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: 0 0 0 7px rgba(143, 217, 168, .45);
-    animation: pulsar 2.6s ease-out infinite;
-    will-change: transform, opacity;
+  /* ---------- a demonstração ---------- */
+
+  .demo { display: grid; justify-items: center; gap: calc(44 * var(--u)); margin-top: 50px; text-align: center; }
+  .demo .quando { color: var(--color-accent); font-weight: 600; margin-bottom: var(--e1); }
+  .demo .conto { margin: var(--e1) auto 0; max-width: 58ch; text-wrap: balance; }
+  .demo .inicio { position: relative; }
+  .escolha { position: relative; }
+  .escolha > p:first-child { color: var(--prata-clara); font-weight: 700; }
+  .fichas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: var(--e1) 0; }
+  .item { display: inline-flex; align-items: center; gap: 10px; min-height: max(46px, calc(52 * var(--u))); padding: 0 20px 0 15px; border: 1px solid #5E5B64; border-radius: 14px; background: rgba(19, 17, 21, .92); cursor: pointer; font-weight: 600; font-size: max(16px, calc(19 * var(--u))); transition: transform .16s var(--sai), border-color .2s ease; }
+  .item:active { transform: scale(.97); }
+  @media (hover: hover) and (pointer: fine) { .item:hover { border-color: var(--color-secondary); } .item[aria-checked='true']:hover { border-color: var(--ambar-luz); } }
+  .item .caixa { width: 20px; height: 20px; border: 1.5px solid #8A8C94; border-radius: 50%; display: grid; place-items: center; transition: background-color .15s ease, border-color .15s ease; }
+  .item .caixa svg { width: 12px; opacity: 0; transition: opacity .15s ease; }
+  .item[aria-checked='true'] { border-color: var(--color-accent); color: var(--prata-clara); }
+  .item[aria-checked='true'] .caixa { background: var(--color-accent); border-color: var(--color-accent); }
+  .item[aria-checked='true'] .caixa svg { opacity: 1; }
+  .icones { display: flex; justify-content: center; gap: calc(56 * var(--u)); perspective: 1100px; }
+  .icone { position: relative; display: grid; justify-items: center; gap: calc(18 * var(--u)); padding: 6px; border: 0; background: none; cursor: pointer; font-weight: 600; color: var(--texto-cor); touch-action: manipulation; }
+  .icone > span:last-child { transition: color .2s ease; }
+  /* A peça: brilho da marca por baixo, vidro por cima, e um aro âmbar em quem está na lista. */
+  .peca { --lado-i: calc(160 * var(--u)); position: relative; display: block; width: var(--lado-i); height: var(--lado-i); border-radius: 23%; transition: transform .25s var(--sai); }
+  .peca::before { content: ''; position: absolute; inset: 6% 2% -10%; border-radius: 34%; background: var(--halo); filter: blur(calc(34 * var(--u))); opacity: calc(.06 + var(--pr, 0) * .5); }
+  .peca img { position: relative; width: 100%; height: 100%; border-radius: inherit; box-shadow: 0 26px 50px rgba(4, 3, 5, .7), 0 0 0 1px rgba(201, 204, 210, .16); }
+  .peca i { position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, .5), rgba(255, 255, 255, .08) 38%, transparent 62%); opacity: var(--pr, 0); }
+  .peca::after { content: ''; position: absolute; inset: calc(-7 * var(--u)); border-radius: 26%; border: 2.5px solid var(--color-accent); opacity: 0; }
+  .icone.marcado .peca::after { opacity: var(--pr, 0); }
+  html:not(.mov) .icone:active .peca { transform: scale(.95); }
+  @media (hover: hover) and (pointer: fine) { .icone:hover { color: #fff; } html:not(.mov) .icone:hover .peca { --pr: 1; } }
+  .icone:focus-visible { outline-offset: 8px; border-radius: 26px; }
+  .icone::after { content: ''; position: absolute; left: 50%; bottom: -12px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 14px 2px rgba(255, 159, 26, .7); opacity: 0; transition: opacity .25s ease; }
+  .icone.barrado::after { opacity: 1; }
+  .recado { position: absolute; left: 0; right: 0; bottom: 0; color: var(--ambar-luz); font-weight: 600; font-size: max(16px, calc(19 * var(--u))); opacity: 0; translate: 0 6px; transition: opacity .25s ease, translate .4s var(--expo); pointer-events: none; }
+  .recado.visivel { opacity: 1; translate: 0 0; }
+  #contagem-apps { transition: opacity .2s ease; }
+  .escolha:has(.recado.visivel) #contagem-apps { opacity: 0; }
+
+  /* O bloqueio: a tela é tomada por pontos de luz que nascem onde o dedo tocou. */
+  .cortina { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; pointer-events: none; color: var(--prata-clara); }
+  .cortina.fechada { pointer-events: auto; cursor: pointer; }
+  .cortina canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cortina .dito { position: relative; display: grid; justify-items: center; padding: 0 var(--margem); text-align: center; opacity: 0; transition: opacity .12s ease; }
+  .cortina.dita .dito { opacity: 1; transition: opacity .3s ease; }
+  .cortina .dito::before { content: ''; position: absolute; left: 50%; top: calc(95 * var(--u)); width: calc(760 * var(--u)); aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(closest-side, rgba(255, 146, 10, .16), transparent); }
+  .cortina .dito > * { position: relative; }
+  /* O ícone perde a cor e leva o sinal de proibido, traçado na hora. */
+  .vetado { display: grid; place-items: center; width: calc(230 * var(--u)); height: calc(230 * var(--u)); margin-bottom: var(--e3); color: var(--color-accent); }
+  .vetado > * { grid-area: 1 / 1; }
+  .vetado img { width: 52%; height: auto; border-radius: 23%; filter: grayscale(1) brightness(.62); }
+  .vetado svg { width: 100%; height: 100%; rotate: -90deg; scale: -1 1; filter: drop-shadow(0 0 14px rgba(255, 146, 10, .5)); }
+  .vetado svg > * { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .cortina.dita .vetado circle { stroke-dashoffset: 0; transition: stroke-dashoffset .55s var(--expo); }
+  .cortina.dita .vetado path { stroke-dashoffset: 0; transition: stroke-dashoffset .34s var(--expo) .26s; }
+  .cortina .grande { font: 700 calc(104 * var(--u))/1.12 var(--letra); letter-spacing: -.035em; word-spacing: .06em; text-wrap: balance; }
+  .cortina .pequeno { margin-top: var(--e1); font-size: var(--t3); color: var(--texto-cor); text-wrap: balance; }
+  html:not(.mov) .cortina { transition: background-color .2s ease; }
+  html:not(.mov) .cortina.fechada { background: var(--color-primary); }
+  .abrindo { position: fixed; inset: 0; z-index: 58; display: grid; place-items: center; background: #121014; pointer-events: none; }
+  .abrindo img { width: 120px; height: 120px; border-radius: 30px; }
+
+  /* ---------- perguntas ---------- */
+
+  .perguntas { position: relative; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: calc(70 * var(--u)); padding: calc(130 * var(--u)) var(--lado) calc(190 * var(--u)); }
+  .perguntas h2 { font-size: calc(78 * var(--u)); }
+  .perguntas .t3 { margin-top: var(--e1); max-width: 20ch; color: var(--color-secondary); }
+  .respostas details { border-top: 1px solid rgba(201, 204, 210, .2); }
+  .respostas details:last-child { border-bottom: 1px solid rgba(201, 204, 210, .2); }
+  .respostas summary { display: flex; justify-content: space-between; align-items: center; gap: 24px; min-height: calc(100 * var(--u)); padding: 20px 0; cursor: pointer; list-style: none; }
+  .respostas summary::-webkit-details-marker { display: none; }
+  .respostas summary .t2 { font-size: calc(36 * var(--u)); transition: color .25s ease, translate .4s var(--expo); }
+  .respostas summary svg { width: 24px; height: 24px; flex: none; color: var(--color-secondary); transition: transform .4s var(--expo), color .25s ease; }
+  .respostas details[open] summary :is(svg, .t2) { color: var(--color-accent); }
+  .respostas details[open] summary svg { transform: rotate(45deg); }
+  @media (hover: hover) and (pointer: fine) { .respostas summary:hover svg { color: var(--color-accent); } .mov .respostas summary:hover .t2 { translate: 8px 0; } }
+  .respostas details > div { max-width: 56ch; padding-bottom: var(--e3); }
+  .respostas details p + p { margin-top: var(--e1); }
+  .respostas strong { color: var(--prata-clara); font-weight: 700; }
+  .respostas a { color: var(--prata-clara); text-underline-offset: 5px; }
+  @supports (interpolate-size: allow-keywords) {
+    .mov .respostas { interpolate-size: allow-keywords; }
+    .mov .respostas details::details-content { height: 0; opacity: 0; filter: blur(8px); overflow: clip; transition: height .5s var(--expo), opacity .3s ease, filter .4s ease, content-visibility .5s allow-discrete; }
+    .mov .respostas details[open]::details-content { height: auto; opacity: 1; filter: blur(0); }
   }
 
-  @keyframes pulsar {
-    0% { transform: scale(.2); opacity: 1; }
-    70%, 100% { transform: scale(1); opacity: 0; }
+  /* ---------- os dois caminhos ---------- */
+
+  .cruzar .preso { padding: calc(110 * var(--u)) var(--lado) 0; }
+  .miolo { display: grid; grid-template-columns: minmax(0, 1fr) calc(410 * var(--u)); align-items: center; gap: calc(76 * var(--u)); padding: calc(100 * var(--u)) var(--lado); }
+  .aviso-caminhos { max-width: 30ch; margin-bottom: var(--e2); color: var(--color-secondary); }
+  .trilho { display: inline-flex; padding: 5px; border-radius: 16px; background: rgba(30, 28, 33, .92); box-shadow: inset 0 0 0 1px rgba(201, 204, 210, .16); margin-bottom: var(--e2); }
+  .trilho a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border-radius: 12px; font-weight: 700; font-size: max(16px, calc(17 * var(--u))); text-decoration: none; transition: background-color .2s ease, color .2s ease; }
+  .trilho a[aria-current] { background: var(--prata-clara); color: var(--color-primary); }
+  @media (hover: hover) and (pointer: fine) { .trilho a:not([aria-current]):hover { background: rgba(201, 204, 210, .14); } }
+  .ressalva { margin-top: var(--e2); max-width: 56ch; }
+  .ressalva strong { color: var(--prata-clara); font-weight: 700; }
+  .instrucoes, .ressalva { font-size: max(17px, calc(21 * var(--u))); line-height: 1.5; }
+  .miolo h3 { font-size: calc(60 * var(--u)); }
+  .instrucoes { margin: var(--e2) 0; counter-reset: n; max-width: 56ch; }
+  .instrucoes li { position: relative; counter-increment: n; display: grid; grid-template-columns: calc(38 * var(--u) + 12px) minmax(0, 1fr); padding-bottom: calc(14 * var(--u)); }
+  .instrucoes li:last-child { padding-bottom: 0; }
+  .instrucoes li::before { content: counter(n); display: grid; place-items: center; width: max(30px, calc(36 * var(--u))); height: max(30px, calc(36 * var(--u))); border-radius: 50%; background: #1C1A1F; box-shadow: 0 0 0 1.5px var(--color-accent); color: var(--color-accent); font-weight: 700; font-size: max(15px, calc(17 * var(--u))); }
+  .instrucoes li:not(:last-child)::after { content: ''; position: absolute; left: calc(max(30px, 36 * var(--u)) / 2); top: max(30px, calc(36 * var(--u))); bottom: 0; width: 1.5px; background: rgba(255, 159, 26, .4); }
+  .instrucoes em { font-style: normal; font-weight: 700; color: var(--prata-clara); }
+  .fecho { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1) var(--e2); }
+  .fecho .botao { min-height: max(56px, calc(68 * var(--u))); padding: 0 calc(40 * var(--u)); font-size: max(18px, calc(21 * var(--u))); }
+  .qr img { width: 100%; height: auto; border-radius: 10px; }
+
+  .rodape { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 40px; padding: calc(30 * var(--u)) var(--lado) calc(26 * var(--u)); font-size: max(16px, calc(18 * var(--u))); }
+  .assina { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--prata-clara); }
+  .assina img { width: auto; height: .9em; }
+  .assina span { padding-left: 12px; border-left: 1px solid rgba(201, 204, 210, .28); font-weight: 500; color: var(--prata-media); }
+  .rodape ul { display: flex; flex-wrap: wrap; gap: 0 calc(34 * var(--u)); }
+  .rodape a { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--color-secondary); text-decoration: none; transition: color .25s ease; }
+  .rodape a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 9px; height: 1.5px; border-radius: 2px; background: var(--color-accent); scale: 0 1; transform-origin: 0 50%; transition: scale .4s var(--expo); }
+  .rodape svg { width: 18px; height: 18px; transition: transform .3s var(--expo); }
+  @media (hover: hover) and (pointer: fine) { .rodape a:hover { color: #fff; } .rodape a:hover::after { scale: 1 1; } .rodape a:hover svg { transform: translate(2px, -2px); } }
+
+  /* ======================================================================
+     O filme. Daqui para baixo só com script, movimento e WebGL2.
+     ====================================================================== */
+
+  .mov .parado { display: none; }
+  .mov .mundo, .mov .aparelho { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 100lvh; pointer-events: none; }
+  .mov .mundo { z-index: 0; }
+  .mov .aparelho { z-index: 3; }
+  .mov .pagina { z-index: 2; }
+  .mov.viajando :is(.mundo, .aparelho, .pagina) { opacity: 0; transition: opacity .22s ease; }
+  .mov :is(.mundo, .aparelho, .pagina) { transition: opacity .5s ease; }
+
+  .mov.corte :is(.mundo, .aparelho, .pagina) { opacity: 0; transition: none; }
+  [tabindex='-1']:focus { outline: none; }
+
+  .mov .topo { position: fixed; left: 0; right: 0; top: 0; transition: translate .5s var(--expo); }
+  .mov .topo.some:not(:focus-within) { translate: 0 -110%; }
+  .mov .abre { translate: var(--baixar, 102px) 0; transition: translate .4s var(--expo), background-color .2s ease; }
+  .mov.andou .abre { translate: 0 0; }
+  .mov .topo nav > .botao { opacity: 0; visibility: hidden; translate: 10px 0; transition: opacity .25s ease, translate .4s var(--expo), visibility 0s .25s; }
+  .mov.andou .topo nav > .botao { opacity: 1; visibility: visible; translate: 0 0; transition: opacity .25s ease, translate .4s var(--expo), visibility 0s; }
+  /* O cabeçalho volta ao subir a página: uma sombra o separa do que passa por baixo. */
+  .mov .topo::before { content: ''; position: absolute; inset: 0 0 -60%; z-index: -1; pointer-events: none; background: linear-gradient(rgba(6, 5, 7, .94) 30%, transparent); opacity: 0; transition: opacity .3s ease; }
+  .mov.andou .topo::before { opacity: 1; }
+
+  /* Cada cena começa onde a anterior termina: a página não rola, a câmera anda. */
+  .mov .cena { position: relative; height: calc(var(--h, 190) * 1svh); margin-top: -100svh; pointer-events: none; }
+  .mov .cena.abertura { margin-top: 0; }
+  .mov .cena .preso { position: sticky; top: 0; height: 100svh; max-width: none; padding: 0; overflow: clip; }
+  .mov .cena > .preso > *, .mov .cena :is(.tarefas, .passos, .credos) > li { position: absolute; }
+  .mov [data-b] { opacity: 0; }
+  .mov .abertura [data-b] { opacity: 1; }
+  .mov .vivo { pointer-events: auto; }
+  .mov .p { display: inline-block; }
+  .mov .rola .p, .mov .rola > * { will-change: transform, filter, opacity; }
+
+  .mov .cena .bloco { margin: 0; left: var(--lado); width: calc(640 * var(--u)); }
+  .mov .bloco.meio { top: 50%; translate: 0 -50%; }
+  .mov .bloco.alto { top: calc(112 * var(--u)); }
+  .mov .bloco.baixo { bottom: calc(72 * var(--u)); }
+  .mov .cena .bloco.centro, .mov .cena .bloco.eixo { left: 0; width: 100%; padding: 0 var(--margem); text-align: center; }
+  .mov .cena .bloco.centro { top: 50%; translate: 0 -50%; }
+
+  /* cena 1: título, texto e ação no eixo do celular, que nasce do escuro por trás deles */
+  .mov .abertura .frase { left: 0; right: 0; padding: 0 var(--margem); bottom: var(--sob, calc(250 * var(--u))); text-align: center; }
+  .mov .abertura h1 { font-size: calc(64 * var(--u)); line-height: 1.08; }
+  .mov .chamada { left: 0; right: 0; bottom: calc(46 * var(--u)); width: calc(800 * var(--u)); max-width: calc(100% - 2 * var(--margem)); margin: 0 auto; text-align: center; }
+  .mov .chamada p { text-wrap: pretty; }
+  .mov .chamada .acoes { justify-content: center; margin: calc(26 * var(--u)) 0 0; gap: 12px; }
+  /* Chega como uma lente achando o foco. */
+  .mov [data-chega]:not(h1), .mov [data-chega] .p { opacity: 0; filter: blur(16px); transform: translateY(.22em) scale(1.03); }
+  .mov.entrou [data-chega]:not(h1), .mov.entrou [data-chega] .p { opacity: 1; filter: blur(0); transform: none; transition: opacity .9s var(--sai) var(--espera), filter 1.1s var(--sai) var(--espera), transform 1.2s var(--expo) var(--espera); }
+  .mov [data-chega] .p { --espera: calc(.25s + var(--n) * .055s); }
+  .mov [data-chega='1'] { --espera: .62s; }
+  .mov [data-chega='2'] { --espera: .74s; }
+
+  /* cena 4 */
+  .mov .demo { inset: 0; margin: 0; padding: calc(116 * var(--u)) var(--margem) calc(60 * var(--u)); gap: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .mov .demo .inicio { align-self: center; }
+  .mov .icone { will-change: transform; }
+  .mov .peca { transition: none; will-change: transform; }
+  .mov .demo.vivo .icone.chama .peca img { animation: chamar 2.6s var(--sai) 1.2s infinite; }
+  @keyframes chamar { 0%, 60%, 100% { box-shadow: 0 26px 50px rgba(4, 3, 5, .7), 0 0 0 0 rgba(255, 159, 26, .9); } 30% { box-shadow: 0 26px 50px rgba(4, 3, 5, .7), 0 0 0 18px rgba(255, 159, 26, 0); } }
+
+  /* cena 5 */
+  .mov .cifrao { display: block; right: calc(50% + 11svh); top: 42%; translate: 0 -50%; font: 700 calc(210 * var(--u))/1 var(--letra); letter-spacing: -.07em; color: var(--prata-clara); }
+
+  /* cena 6 */
+  .mov .tarefas, .mov .passos { inset: 0; margin: 0; display: block; }
+  .mov .tarefas li { inset: 0; }
+  .mov .tarefas div { position: absolute; left: var(--lado); top: 50%; translate: 0 -50%; width: calc(620 * var(--u)); }
+  .mov .tarefas h3 { font-size: var(--t1); }
+  .mov .minutos { position: absolute; left: var(--anel, 72%); top: 50%; translate: -50% -50%; display: grid; justify-items: center; font-weight: 600; font-size: calc(36 * var(--u)); line-height: 1.2; }
+  .mov .minutos b { font-size: calc(172 * var(--u)); line-height: 1.12; color: var(--prata-clara); }
+
+  .mov #cenarios .bloco.meio { width: calc(545 * var(--u)); }
+  .mov #cenarios .menor { font-size: calc(72 * var(--u)); }
+
+  /* cena 7 */
+  .mov .passos li { left: var(--lado); top: 50%; translate: 0 -50%; width: calc(470 * var(--u)); }
+  .mov .passos h3 { font-size: calc(62 * var(--u)); }
+
+  /* cena 8 */
+  .mov .exemplo { left: var(--lado); bottom: calc(40 * var(--u)); margin: 0; }
+  .mov #numeros .meio { width: calc(560 * var(--u)); }
+  .mov #numeros .meio p { max-width: 30ch; }
+
+  /* cena 9: a lista abre espaço para a explicação de quem está em foco (as posições vêm do script) */
+  .mov #pilares h2 { left: var(--lado); top: calc(50% - 312 * var(--u)); color: var(--color-secondary); }
+  .mov .credos { left: var(--lado); width: calc(600 * var(--u)); top: 55%; translate: 0 -50%; margin: 0; display: block; height: var(--credos, calc(560 * var(--u))); }
+  .mov .credos li { left: 0; right: 0; top: 0; will-change: transform; }
+  .mov .credos h3 { font-size: calc(78 * var(--u)); line-height: 1.16; white-space: nowrap; transform-origin: 0 50%; }
+  .mov .credos p { margin: 0; padding-top: 4px; max-width: 36ch; }
+
+  .mov .perguntas .titulo { position: sticky; top: calc(130 * var(--u)); align-self: start; }
+  .mov [data-olho] { opacity: 0; filter: blur(16px); transform: translateY(18px); transition: opacity .8s var(--sai), filter 1s var(--sai), transform 1.1s var(--expo); }
+  .mov [data-olho].visto { opacity: 1; filter: blur(0); transform: none; }
+  .mov [data-olho]:focus-within, .mov [data-olho]:focus { opacity: 1; filter: none; transform: none; transition: none; }
+
+  /* cena 10 */
+  .mov .cruzar { height: 250svh; pointer-events: none; }
+  .mov .cruzar .preso { position: sticky; top: 0; height: 100svh; }
+  .mov .cruzar h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* cenas 11 e 12: a coluna da direita é do letreiro */
+  @media (min-width: 821px) and (min-aspect-ratio: 1/1) and (min-height: 481px) {
+    .mov .caminho { height: 175svh; }
+    .mov .miolo { position: sticky; top: 0; min-height: 100svh; padding-block: calc(80 * var(--u)) calc(20 * var(--u)); --e2: calc(21 * var(--u)); }
+    .mov .qr img { opacity: 0; }   /* quem mostra é a parede; aqui fica o nome dele para quem ouve a página */
   }
 
-  .selo b { font-weight: 500; color: var(--texto); font-variant-numeric: tabular-nums; }
+  /* cena 13 */
+  .mov .cena.final { margin-top: 0; }
+  .mov .cena .bloco.topo-fim { top: calc(104 * var(--u)); translate: none; }
+  .mov .topo-fim .enorme { font-size: calc(110 * var(--u)); }
+  .mov .topo-fim .botao { margin-top: var(--e2); }
+  .mov .rodape { left: 0; right: 0; bottom: 0; padding-top: calc(110 * var(--u)); background: linear-gradient(transparent, rgba(6, 5, 7, .88) 62%); }
 
-  h1 {
-    margin: 26px auto 0;
-    max-width: 16ch;
-    font-size: clamp(38px, 6.2vw, 68px);
-    font-weight: 500;
-    line-height: 1.04;
-    letter-spacing: -.038em;
-  }
+  .mov .relogio { display: block; position: fixed; left: 50%; margin-left: calc(-66 * var(--u)); top: calc(26 * var(--u)); z-index: 46; width: calc(132 * var(--u)); padding: calc(9 * var(--u)); border-radius: calc(12 * var(--u)); background: #060507; box-shadow: 0 0 0 1px var(--veludo-fio); opacity: 0; translate: 0 -12px; transition: opacity .3s ease, translate .5s var(--expo); }
+  .mov .relogio.visivel { opacity: 1; translate: 0 0; }
 
-  h1 em { font-style: normal; color: var(--rosa); }
+  /* ---------- em pé: o texto em cima ou embaixo, o aparelho no resto ---------- */
 
-  .chamada {
-    margin: 24px auto 0;
-    max-width: 52ch;
-    font-size: 17px;
-    color: var(--medio);
-  }
+  @media (max-width: 820px), (max-aspect-ratio: 1/1) {
+    :root { --u: clamp(.8px, calc(100svh / 844), 1.15px); --margem: 20px; --lado: var(--margem); --t0: min(13vw, calc(92 * var(--u))); --t1: min(11.4vw, calc(60 * var(--u))); --t15: min(9.6vw, calc(48 * var(--u))); --t2: min(7.6vw, calc(38 * var(--u))); --t3: 20px; --p: 17px; --e1: 12px; --e2: 20px; --e3: 26px; }
+    .largo-so { display: none; }
+    .topo { padding: 12px var(--margem); }
+    .icones { flex-wrap: wrap; gap: 14px 30px; }
+    .icone { gap: 9px; font-size: 16px; }
+    .peca { --lado-i: calc(84 * var(--u)); }
+    .perguntas { grid-template-columns: minmax(0, 1fr); gap: 34px; padding-block: 110px 150px; }
+    .perguntas h2 { font-size: var(--t1); }
+    .mov .perguntas .titulo { position: static; }
+    .respostas summary .t2 { font-size: 23px; }
+    .miolo { grid-template-columns: minmax(0, 1fr); padding-block: 84px 60px; }
+    .miolo h3 { font-size: var(--t15); }
+    .fecho .botao { width: 100%; }
+    .qr, .com-qr { display: none; }
+    .rodape { padding-bottom: 20px; }
+    .rodape ul { gap: 0 22px; }
 
-  .acoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 11px; margin-top: 32px; }
+    .mov .cena .bloco, .mov .cena .bloco.largo { left: var(--margem); right: var(--margem); width: auto; }
+    .mov .bloco.meio, .mov .bloco.alto { top: calc(78 * var(--u)); translate: none; }
+    .mov .bloco.baixo { bottom: calc(96 * var(--u)); }
+    .chamada .botao { padding: 0 18px; }
+    .chamada .acoes { flex-wrap: nowrap; }
+    .mov .exemplo { max-width: calc(100% - 148px); color: var(--prata-clara); }
+    .mov .cena .bloco.eixo { left: var(--margem); width: auto; padding: 0; }
+    @media (min-width: 600px) { .mov #preco .centro .t2 { font-size: calc(25 * var(--u)); } }
+    .t2.leve { font-size: min(6.2vw, calc(25 * var(--u))); }
+    .bloco > * + .t2.leve { margin-top: 10px; }
+    .mov #cenarios .bloco.meio { width: auto; top: auto; bottom: calc(96 * var(--u)); }
+    .mov.rente .aparelho { -webkit-mask-image: linear-gradient(#000 44%, transparent 61%); mask-image: linear-gradient(#000 44%, transparent 61%); }
+    .pe-so { display: inline; }
+    .mov .abertura h1 { font-size: min(8.6vw, calc(38 * var(--u))); }
+    .mov .chamada { left: var(--margem); right: var(--margem); width: auto; max-width: none; bottom: calc(30 * var(--u)); font-size: 18px; line-height: 1.5; }
+    .mov .chamada .acoes { margin: 20px 0 0; gap: 8px; }
+    .mov .demo { padding: calc(72 * var(--u)) var(--margem) calc(76 * var(--u)); }
+    .mov .icones { display: grid; grid-template-columns: repeat(2, auto); gap: calc(14 * var(--u)) calc(44 * var(--u)); justify-content: center; }
+    .mov .icone { padding: 2px 0; font-size: 16px; }
+    .mov .peca { --lado-i: calc(98 * var(--u)); }
+    .mov .demo .conto { margin-top: 8px; font-size: 16px; line-height: 1.45; }
+    @media (max-height: 720px) { .mov .icones { grid-template-columns: repeat(4, auto); gap: 8px; justify-content: space-between; } .mov .icone { font-size: 15px; } .mov .peca { --lado-i: min(17vw, 72px); } }
+    .mov .demo .quando { font-size: 16px; margin-bottom: 6px; }
+    .mov .demo .nota, .mov .recado { font-size: 15px; }
+    .mov .demo .t1 { font-size: min(11vw, calc(46 * var(--u))); }
+    .mov .fichas { margin: 10px auto 8px; gap: 6px; max-width: 250px; }
+    .mov .item { padding: 0 10px 0 7px; gap: 5px; word-spacing: 0; letter-spacing: -.01em; font-size: 15px; min-height: 44px; }
+    .mov .cifrao { right: auto; left: var(--margem); top: calc(120 * var(--u)); translate: none; font-size: calc(76 * var(--u)); }
+    .mov .tarefas div { left: var(--margem); right: var(--margem); width: auto; top: auto; bottom: calc(100 * var(--u)); translate: none; }
+    .mov .minutos { left: 50%; top: 37%; font-size: 22px; }
+    .mov .minutos b { font-size: min(24vw, calc(112 * var(--u))); }
+    .mov .passos li { left: var(--margem); right: var(--margem); width: auto; top: auto; bottom: calc(94 * var(--u)); translate: none; }
+    .mov .passos h3 { font-size: min(8.6vw, 40px); }
+    .mov .passos p { font-size: 17px; }
+    .mov #cenarios .menor { font-size: var(--t15); }
+    .vetado { width: 170px; height: 170px; }
+    .cortina .grande { font-size: min(12.4vw, 60px); }
+    .mov .cifra b { font-size: min(18vw, calc(80 * var(--u))); }
+    .mov .exemplo { right: auto; left: var(--margem); bottom: 10px; line-height: 1.3; font-size: 15px; }
+    .mov #numeros .meio { width: auto; }
+    .mov .cifra + h3 { margin-top: 12px; }
+    .mov #numeros h3 + p { margin-top: 6px; }
+    .mov #numeros .meio p { font-size: 16px; line-height: 1.45; max-width: none; }
+    .mov #escolha .bloco > .botao { margin-top: 16px; }
+    .mov #escolha .bloco > p { margin-top: 14px; line-height: 1.5; }
+    .mov #pilares h2 { right: var(--margem); top: calc(74 * var(--u)); }
+    .mov .credos { right: var(--margem); width: auto; top: calc(146 * var(--u)); translate: none; }
+    .mov .credos h3 { font-size: min(10.4vw, calc(45 * var(--u))); }
+    .mov .cena .bloco.topo-fim { top: calc(96 * var(--u)); }
+    .mov .topo-fim .enorme { font-size: var(--t0); }
+    .mov .relogio { left: auto; margin: 0; top: auto; right: 14px; bottom: 16px; width: 92px; padding: 7px; }
 
-  .selo-sob { margin: 16px 0 0; font-family: var(--mono); font-size: 11.5px; color: var(--apagado); }
+    /* no celular, todo texto de cena vai para o centro */
+    .cena .bloco, .mov .tarefas div, .mov .passos li, .mov .credos li, .mov #pilares h2 { text-align: center; }
+    .cena :is(.bloco, .tarefas div, .passos li, .credos li) > p { margin-inline: auto; }
+    .mov .credos h3 { transform-origin: 50% 50%; }
+    .mov .cifrao { left: 0; right: 0; text-align: center; }
+    .mov #numeros .meio p { margin-inline: auto; }
 
-  /* o aparelho grande, com brilho atrás */
-
-  /* O aparelho é ancorado pelo topo e cortado embaixo, com o corte desfeito
-     num desvanecimento. Assim o print aparece grande sem custar 750px de
-     altura por seção. */
-  .palco {
-    position: relative;
-    margin-top: 64px;
-    height: 560px;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    overflow: hidden;
-  }
-
-  .palco::after, .palco-lado::after {
-    content: '';
-    position: absolute;
-    left: 0; right: 0; bottom: 0;
-    height: 150px;
-    background: linear-gradient(to top, var(--fundo), transparent);
-    pointer-events: none;
-  }
-
-  .brilho {
-    position: absolute;
-    top: 6%;
-    left: 50%;
-    width: min(760px, 108vw);
-    height: 520px;
-    translate: -50% 0;
-    border-radius: 50%;
-    background: radial-gradient(50% 50% at 50% 50%, rgba(150, 165, 210, .2), transparent 72%);
-    filter: blur(18px);
-    pointer-events: none;
-  }
-
-  .aparelho {
-    position: relative;
-    width: 340px;
-    max-width: 86vw;
-    padding: 10px;
-    border: 1px solid var(--fio-forte);
-    border-radius: 50px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, .01));
-    box-shadow:
-      0 70px 150px rgba(0, 0, 0, .9),
-      0 24px 60px rgba(0, 0, 0, .6),
-      0 0 100px rgba(150, 165, 210, .16);
-  }
-
-  .aparelho img { width: 100%; height: auto; display: block; border-radius: 41px; }
-
-  .aparelho.medio { width: 300px; border-radius: 46px; }
-  .aparelho.medio img { border-radius: 37px; }
-
-  /* ---------- cenários, em formato de histórico ---------- */
-
-  .cenarios { padding-block: 112px 0; }
-
-  .historico { margin-top: 28px; border-top: 1px solid var(--fio); }
-
-  .registro {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 70px 180px;
-    align-items: center;
-    gap: 20px;
-    padding: 20px 2px;
-    border-bottom: 1px solid var(--fio);
-  }
-
-  .rotulo-sessao { font-size: 17px; }
-  .medida { font-family: var(--mono); font-size: 13px; color: var(--medio); text-align: right; font-variant-numeric: tabular-nums; }
-
-  .barra { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, .06); overflow: hidden; }
-
-  .barra span {
-    display: block;
-    height: 100%;
-    border-radius: 999px;
-    background: var(--texto);
-    transform-origin: left;
-    transform: scaleX(0);
-    transition: transform 1.1s var(--curva) .2s;
-  }
-
-  .registro.dentro .barra span { transform: scaleX(var(--parte)); }
-
-  @media (max-width: 620px) {
-    .registro { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; }
-    .barra { grid-column: 1 / -1; }
-  }
-
-  /* ---------- a jornada, sobre a linha do tempo da sessão ---------- */
-
-  .jornada { padding-block: 112px 0; }
-
-  .trilho { margin-top: 56px; display: grid; grid-template-columns: 92px minmax(0, 1fr); }
-
-  .etapa { display: contents; }
-
-  .marcador {
-    position: relative;
-    padding-bottom: 104px;
-    border-right: 1px solid var(--fio);
-  }
-
-  .etapa:last-child .marcador { border-right-color: transparent; }
-
-  .marcador time {
-    position: sticky;
-    top: 92px;
-    display: block;
-    padding-right: 20px;
-    text-align: right;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--fraco);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .marcador::after {
-    content: '';
-    position: absolute;
-    top: 7px;
-    right: -4.5px;
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-    background: var(--fundo);
-    box-shadow: inset 0 0 0 1.5px var(--fio-forte);
-  }
-
-  .etapa.corte .marcador::after { background: var(--rosa); box-shadow: inset 0 0 0 1.5px var(--rosa); }
-  .etapa.corte .marcador time { color: var(--rosa); }
-
-  .conteudo { padding: 0 0 104px 36px; }
-  .etapa:last-child .conteudo { padding-bottom: 0; }
-
-  .dupla { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 52px; align-items: center; }
-  .dupla.espelhada > .texto { order: 2; }
-  .dupla.espelhada > .palco-lado { order: 1; }
-
-  .palco-lado {
-    position: relative;
-    height: 430px;
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    overflow: hidden;
-  }
-
-  .palco-lado .brilho { width: 420px; height: 380px; top: 4%; }
-
-  h2 {
-    margin: 10px 0 0;
-    font-size: clamp(26px, 3.4vw, 36px);
-    font-weight: 500;
-    line-height: 1.16;
-    letter-spacing: -.028em;
-  }
-
-  .texto p { margin: 16px 0 0; color: var(--medio); max-width: 44ch; }
-  .texto p strong { color: var(--texto); font-weight: 500; }
-
-  @media (max-width: 860px) {
-    .trilho { grid-template-columns: 72px minmax(0, 1fr); }
-    .conteudo { padding-left: 26px; padding-bottom: 80px; }
-    .marcador { padding-bottom: 80px; }
-    .dupla { grid-template-columns: minmax(0, 1fr); gap: 36px; }
-    .palco { height: 440px; }
-    .palco-lado { height: 400px; }
-    .dupla.espelhada > .texto { order: 0; }
-    .dupla.espelhada > .palco-lado { order: 0; }
-  }
-
-  @media (max-width: 640px) {
-    .trilho { grid-template-columns: minmax(0, 1fr); margin-top: 40px; }
-    .etapa { display: block; }
-    .marcador {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding-bottom: 0;
-      border-right: 0;
+    /* baixar: versão curta */
+    .longo, .aviso-caminhos { display: none; }
+    .curto { display: inline; }
+    .miolo { min-height: 100svh; align-content: center; }
+    .miolo .lado { text-align: center; }
+    @media (max-height: 700px) {
+      .mov :is(#escolha, #contagem) .bloco h2 { font-size: min(8.4vw, 31px); }
+      .mov #escolha .bloco > p { margin-top: 10px; font-size: 15px; line-height: 1.4; }
+      .mov #escolha .bloco > .botao { margin-top: 12px; min-height: 44px; }
+      .mov #contagem .bloco .t2 { font-size: 18px; margin-top: 6px; }
     }
-    .marcador time { position: static; padding-right: 0; text-align: left; }
-    .marcador::after { position: static; }
-    .conteudo { padding: 14px 0 72px; }
-    .etapa:last-child .conteudo { padding-bottom: 0; }
+    .miolo .instrucoes { width: fit-content; margin-inline: auto; text-align: left; }
+    .fecho { justify-content: center; }
+    .fecho .nota { width: 100%; }
+    .largo-so { display: none; }
   }
 
-  /* ---------- a demonstração: o que não abre ---------- */
-
-  .demo {
-    margin-top: 32px;
-    border: 1px solid var(--fio);
-    border-radius: 18px;
-    background: #000;
-    overflow: hidden;
+  /* janela baixa: a escala já acompanha a altura; a letra tem um mínimo, então as colunas se apertam */
+  @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+    :root { --u: clamp(.42px, min(calc(100vw / 1440), calc(100svh / 800)), 1px); --p: 15px; --t3: 16px; }
+    .mov .chamada { width: 74vw; bottom: 12px; font-size: 14.5px; line-height: 1.4; }
+    .mov .demo :is(.conto, .quando), .mov #contagem-apps { display: none; }
+    .mov .chamada .acoes { margin: 10px 0 0; }
+    .botao { min-height: 44px; }
+    .mov .topo-fim .botao { margin-top: 10px; }
+    .mov .topo { padding: 4px 18px; }
+    .mov .cena .bloco:not(.centro, .eixo), .mov .tarefas div { width: 40vw; }
+    .mov #cenarios .menor { font-size: calc(60 * var(--u)); }
+    .mov .recado { font-size: 14px; bottom: -4px; }
+    .mov #numeros .meio, .mov .passos li { width: 34vw; }
+    .mov .demo { padding-block: 44px 12px; }
+    .mov .fichas { margin: 6px 0 0; }
+    .mov .icone { gap: 6px; font-size: 14px; }
+    .mov .peca { --lado-i: 78px; }
+    .mov .relogio { width: 84px; }
   }
-
-  .demo-topo {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 14px 18px;
-    border-bottom: 1px solid var(--fio);
-  }
-
-  .estado { display: flex; align-items: center; gap: 9px; font-size: 13px; color: var(--medio); }
-  .relogio { font-family: var(--mono); font-size: 13px; color: var(--texto); font-variant-numeric: tabular-nums; }
-
-  .demo-corpo { padding: 18px; }
-
-  .alvos { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 9px; margin-top: 13px; }
-
-  .alvo {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-    padding: 12px 14px;
-    border: 1px solid transparent;
-    border-radius: 12px;
-    background: transparent;
-    color: var(--texto);
-    font-family: var(--sans);
-    text-align: left;
-    cursor: pointer;
-    transition: border-color .2s, background .2s, transform .25s var(--curva);
-  }
-
-  .alvo:hover { background: rgba(255, 255, 255, .05); transform: translateY(-2px); }
-
-  .alvo .logo {
-    width: 26px; height: 26px; flex: none;
-    border-radius: 7px;
-    transition: transform .25s var(--curva), filter .35s;
-  }
-
-  .alvo:hover .logo { transform: scale(1.08); }
-  .alvo .nome { font-size: 15px; font-weight: 500; }
-
-  .alvo.barrado {
-    animation: tremer .42s cubic-bezier(.36, .07, .19, .97);
-    border-color: var(--rosa-fio);
-    background: var(--rosa-fundo);
-    transform: none;
-  }
-
-  .alvo.barrado .logo { filter: grayscale(1) brightness(.55); transform: none; }
-
-  @keyframes tremer {
-    15%, 55% { transform: translateX(-7px); }
-    35%, 75% { transform: translateX(7px); }
-    100% { transform: translateX(0); }
-  }
-
-  .aviso {
-    position: fixed;
-    left: 50%;
-    bottom: 30px;
-    z-index: 40;
-    padding: 12px 20px;
-    border: 1px solid var(--rosa-fio);
-    border-radius: 999px;
-    background: var(--rosa-fundo);
-    color: var(--rosa);
-    font-size: 14px;
-    opacity: 0;
-    translate: -50% 12px;
-    pointer-events: none;
-    transition: opacity .26s var(--curva), translate .26s var(--curva);
-  }
-
-  .aviso.visivel { opacity: 1; translate: -50% -8px; }
-
-  /* ---------- os pilares, em uma linha só ---------- */
-
-  .pilares { padding-block: 112px 0; }
-
-  .ficha {
-    margin-top: 28px;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    border: 1px solid var(--fio);
-    border-radius: 16px;
-    background: var(--superficie);
-    overflow: hidden;
-  }
-
-  .ficha div { padding: 24px 20px; border-right: 1px solid var(--fio); }
-  .ficha div:last-child { border-right: 0; }
-  .ficha b { display: block; font-size: 16px; font-weight: 500; }
-  .ficha span { display: block; margin-top: 5px; font-size: 13px; color: var(--fraco); line-height: 1.5; }
-
-  @media (max-width: 900px) {
-    .ficha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ficha div { border-bottom: 1px solid var(--fio); }
-    .ficha div:nth-child(2n) { border-right: 0; }
-    .ficha div:last-child { grid-column: 1 / -1; border-bottom: 0; }
-  }
-
-  @media (max-width: 480px) {
-    .ficha { grid-template-columns: minmax(0, 1fr); }
-    .ficha div { border-right: 0; }
-  }
-
-  /* ---------- o que ele não faz ---------- */
-
-  .limite {
-    margin-top: 14px;
-    padding: 30px;
-    border: 1px solid var(--rosa-fio);
-    border-radius: 16px;
-    background: var(--rosa-fundo);
-  }
-
-  .limite h3 { margin: 12px 0 0; font-size: 19px; font-weight: 500; color: var(--rosa); letter-spacing: -.015em; }
-  .limite p { margin: 12px 0 0; color: #CFA3A3; max-width: 70ch; }
-  .limite .mono { color: rgba(239, 163, 163, .55); }
-
-  /* ---------- baixar ---------- */
-
-  .baixar { padding-block: 112px 0; text-align: center; }
-
-  .passos {
-    margin: 36px auto 0;
-    padding: 0;
-    max-width: 640px;
-    list-style: none;
-    text-align: left;
-    border-top: 1px solid var(--fio);
-  }
-
-  .passos li {
-    display: grid;
-    grid-template-columns: 54px minmax(0, 1fr);
-    gap: 16px;
-    padding: 18px 2px;
-    border-bottom: 1px solid var(--fio);
-    color: var(--medio);
-    font-size: 15px;
-  }
-
-  .passos .mono { padding-top: 3px; }
-  .passos em { font-style: normal; color: var(--texto); }
-
-  /* Dois caminhos de instalação que não entregam a mesma coisa: a divisão em
-     duas colunas é a própria informação, não enfeite. */
-  .plataformas {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px;
-    margin-top: 42px;
-    text-align: left;
-  }
-
-  @media (max-width: 860px) { .plataformas { grid-template-columns: minmax(0, 1fr); } }
-
-  .plataforma {
-    display: flex;
-    flex-direction: column;
-    padding: 30px;
-    border: 1px solid var(--fio);
-    border-radius: 16px;
-    background: var(--superficie);
-    transition: border-color .25s, transform .3s var(--curva);
-  }
-
-  .plataforma:hover { border-color: var(--fio-forte); transform: translateY(-3px); }
-  .plataforma h3 { margin: 11px 0 0; font-size: 20px; font-weight: 500; letter-spacing: -.015em; }
-  .plataforma .passos { margin: 20px 0 0; max-width: none; }
-  .plataforma .passos li { grid-template-columns: 34px minmax(0, 1fr); gap: 12px; font-size: 14.5px; }
-  .plataforma .selo-sob { margin-top: 14px; }
-
-  .ressalva { margin: 12px 0 0; color: var(--fraco); font-size: 14.5px; }
-  .fim { margin-top: auto; padding-top: 24px; }
-
-  code { font-family: var(--mono); font-size: 13px; padding: 2px 7px; border-radius: 6px; background: var(--alta); color: var(--texto); }
-
-  footer { margin-top: 112px; padding: 26px 0 44px; border-top: 1px solid var(--fio); }
-
-  .rodape { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--fraco); }
-  .rodape a { color: var(--medio); text-decoration: none; transition: color .18s; }
-  .rodape a:hover { color: var(--texto); }
 
   @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .ponto-vivo::after { animation: none; opacity: 0; }
-    .alvo.barrado { animation: none; }
-    .js .sobe { opacity: 1; transform: none; transition: none; }
-    .barra span { transition: none; transform: scaleX(var(--parte)); }
-    .botao:hover, .alvo:hover, .marca:hover img { transform: none; }
+    .botao:active, .item:active, html:not(.mov) .icone:active .peca { transform: none; }
+    .menu, .menu.aberto { transition: opacity .16s ease; transform: none; filter: none; }
   }
 </style>
 </head>
 <body>
 
-<header class="topo">
-  <div class="pilula">
-    <a class="marca" href="#"><img src="assets/marca.png" alt="" /> StayOn</a>
-    <nav class="menu">
-      <a href="#cenarios">Para quê</a>
-      <a href="#jornada">Como funciona</a>
-      <a href="#pilares">O que é</a>
-    </nav>
-    <a class="botao claro" href="#baixar">Baixar o APK</a>
-  </div>
+<a class="pular" href="#caminhos">Ir para o download</a>
+
+<!-- O mundo: um letreiro de 13.824 luzes que muda de forma a cada cena. É cenário; tudo o que importa está em texto. -->
+<canvas class="mundo" id="mundo" aria-hidden="true"></canvas>
+
+<header class="topo" id="topo">
+  <a class="marca" href="#inicio" aria-label="StayOn, voltar ao início"><img src="assets/marca.png" width="287" height="191" alt="" /> <span>StayOn</span></a>
+  <nav aria-label="Principal">
+    <button class="abre" type="button" id="abre-menu" aria-expanded="false" aria-controls="menu">Menu <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 4.5h11" /><path d="M1.5 9.5h11" /></svg></button>
+    <a class="botao ambar" href="#caminhos">Baixar</a>
+    <div class="menu" id="menu">
+      <ul class="maiores">
+        <li><a href="#jornada">Como funciona</a></li>
+        <li><a href="#demonstracao">Testar o bloqueio</a></li>
+        <li><a href="#pilares">O que é</a></li>
+        <li><a href="#perguntas">Perguntas</a></li>
+      </ul>
+      <ul class="menores">
+        <li><a href="https://github.com/BeiruthDEV/StayOn">GitHub</a></li>
+        <li><a href="privacidade.html">Privacidade</a></li>
+      </ul>
+    </div>
+  </nav>
 </header>
 
+<div class="pagina" id="pagina">
 <main>
-  <section class="faixa heroi">
-    <span class="selo sobe">
-      <span class="ponto-vivo"></span> sessão de foco ativa · <b id="relogio-selo">44:57</b>
-    </span>
-
-    <h1 class="sobe">Um app de foco que <em>não aceita</em> um não.</h1>
-
-    <p class="chamada sobe">
-      A maioria dos apps de foco pede força de vontade e avisa quando ela falha.
-      O StayOn fecha o Instagram sozinho e só devolve ele quando a sessão
-      termina.
-    </p>
-
-    <div class="acoes sobe">
-      <a class="botao claro" href="#baixar">Baixar o APK</a>
-      <a class="botao vazado" href="https://github.com/BeiruthDEV/StayOn">Ver o código</a>
-    </div>
-
-    <p class="selo-sob sobe">android 7+ · 72 mb · sem conta · sem servidor</p>
-
-    <div class="palco sobe">
-      <div class="brilho"></div>
-      <div class="aparelho">
-        <img src="assets/tela-foco.webp" width="620" height="1378"
-             alt="Sessão de foco chamada Estudar Anatomia, com 44 minutos e 57 segundos restantes." />
+  <!-- Cena 1. O celular é os dois-pontos entre 45 e 00. -->
+  <section class="cena abertura" id="inicio">
+    <div class="preso">
+      <svg class="led parado" data-led="45:00" aria-hidden="true"></svg>
+      <div class="frase" data-b="-1 -1 .08 .42"><h1 data-chega>Sua mão abre o Instagram. <br class="pe-so" />O StayOn fecha.</h1></div>
+      <div class="chamada" data-b="-1 -1 .04 .36">
+        <p data-chega="1">App grátis para Android: durante o foco, o que te distrai não abre.</p>
+        <div class="acoes" data-chega="2">
+          <a class="botao ambar" href="#caminhos"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.500v8.500M5.500 7.500 9 11l3.500-3.500" /><path d="M3 15h12" /></svg>Baixar grátis</a>
+          <a class="botao escuro" href="#demonstracao">Testar aqui</a>
+        </div>
       </div>
+      <img class="fone parado" src="assets/fone-sessao.webp" width="635" height="1351" loading="lazy" alt="Tela Nova sessão do StayOn, com o foco Estudar anatomia, 45 minutos, dois apps bloqueados e o botão Começar." />
     </div>
   </section>
 
-  <section id="cenarios" class="faixa cenarios">
-    <p class="mono sobe">Onde entra</p>
-    <h2 class="sobe">Três coisas que não terminam com o celular do lado.</h2>
-
-    <div class="historico">
-      <div class="registro sobe" style="--parte: .5">
-        <span class="rotulo-sessao">Estudar anatomia</span>
-        <span class="medida">45 min</span>
-        <span class="barra"><span></span></span>
+  <!-- Cena 2. O ruído atrás do aparelho se apaga conforme a lista fecha. -->
+  <section class="cena" id="escolha" style="--h: 290">
+    <div class="preso">
+      <div class="bloco meio" data-b=".16 .34 .74 .92">
+        <h2 data-foco>Marque <br class="largo-so" />o que te <br class="largo-so" />distrai.</h2>
+        <p>Rede social, vídeo, joguinho. Você escolhe uma vez, e a lista fica pronta para as próximas sessões.</p>
+        <a class="botao escuro" href="#demonstracao">Ver o bloqueio funcionar</a>
       </div>
-      <div class="registro sobe" style="--parte: 1">
-        <span class="rotulo-sessao">Terminar o relatório</span>
-        <span class="medida">90 min</span>
-        <span class="barra"><span></span></span>
-      </div>
-      <div class="registro sobe" style="--parte: .28">
-        <span class="rotulo-sessao">Ler sem o celular do lado</span>
-        <span class="medida">25 min</span>
-        <span class="barra"><span></span></span>
-      </div>
+      <img class="fone parado" src="assets/fone-bloqueio.webp" width="636" height="1351" loading="lazy" alt="Tela de bloqueio do StayOn, com Instagram e TikTok ligados." />
     </div>
   </section>
 
-  <section id="jornada" class="faixa jornada">
-    <p class="mono sobe">Uma sessão de 45 minutos</p>
-    <h2 class="sobe">O que acontece, minuto a minuto.</h2>
+  <!-- Cena 3. O aparelho encaixa no suporte e a sessão começa. -->
+  <section class="cena" id="contagem" style="--h: 330">
+    <div class="preso">
+      <div class="bloco meio" data-b=".28 .52 .70 .82"><h2 data-foco>Quarenta <br class="largo-so" />e cinco <br class="largo-so" />minutos.</h2><p class="t2 leve" data-foco>O Instagram espera.</p></div>
+      <img class="fone parado" src="assets/fone-foco.webp" width="648" height="1332" loading="lazy" alt="Tela da sessão em andamento no StayOn: Estudar anatomia, modo Rígido, contagem regressiva a partir de 45 minutos." />
+    </div>
+  </section>
 
-    <!-- A jornada e a linha do tempo da sessão são o mesmo objeto: cada etapa
-         é carimbada com o momento em que ela acontece de verdade. -->
-    <div class="trilho">
-      <div class="etapa">
-        <div class="marcador"><time>00:00</time></div>
-        <div class="conteudo">
-          <div class="dupla">
-            <div class="texto sobe">
-              <p class="mono">Montar</p>
-              <h2>Você escreve no que vai focar.</h2>
-              <p>
-                Um nome e um tempo. <strong>Estudar anatomia, 45 minutos.</strong>
-                O nome não é enfeite: é com ele que o app separa depois onde o
-                seu tempo foi.
-              </p>
-            </div>
-            <div class="palco-lado sobe">
-              <div class="brilho"></div>
-              <div class="aparelho medio">
-                <img src="assets/tela-sessao.webp" width="620" height="1378" loading="lazy"
-                     alt="Formulário de nova sessão com campo de foco e opções de duração." />
-              </div>
-            </div>
-          </div>
+  <!-- Cena 4. A câmera entrou na tela. O que a pessoa marca aqui é o que não abre:
+       é o produto funcionando, não uma ilustração. -->
+  <section class="cena" id="demonstracao" style="--h: 330" aria-label="Demonstração do bloqueio">
+    <div class="preso">
+      <div class="bloco centro" data-b=".07 .22 .32 .42"><h2 class="enorme" data-foco>Aí a mão <br />vai sozinha.</h2></div>
+      <div class="demo" id="demo" data-b=".40 .54 .90 .99">
+        <div class="texto">
+          <p class="quando">Faça o teste</p>
+          <h3 class="t1">Tente abrir.</h3>
+          <p class="conto">Toque em um app marcado. O StayOn te devolve para a tela inicial, sem botão de ignorar.</p>
         </div>
-      </div>
-
-      <div class="etapa">
-        <div class="marcador"><time>00:02</time></div>
-        <div class="conteudo">
-          <div class="dupla espelhada">
-            <div class="texto sobe">
-              <p class="mono">Escolher</p>
-              <h2>Você marca o que fica de fora.</h2>
-              <p>
-                A lista é a do seu aparelho, lida na hora. Marque o Instagram, o
-                TikTok, o joguinho — <strong>o que te pega.</strong> A escolha
-                fica salva para a próxima.
-              </p>
+        <div class="inicio" id="mesa" role="group" aria-label="Tela inicial do aparelho">
+          <div class="icones">
+              <button class="icone chama" type="button" data-app="Instagram"><span class="peca" style="--halo: #E1306C"><img src="assets/app-instagram.svg" width="192" height="192" alt="" /><i></i></span><span>Instagram</span></button>
+              <button class="icone" type="button" data-app="TikTok"><span class="peca" style="--halo: #25F4EE"><img src="assets/app-tiktok.svg" width="192" height="192" alt="" /><i></i></span><span>TikTok</span></button>
+              <button class="icone" type="button" data-app="X"><span class="peca" style="--halo: #C9CCD2"><img src="assets/app-x.svg" width="192" height="192" alt="" /><i></i></span><span>X</span></button>
+              <button class="icone" type="button" data-app="YouTube"><span class="peca" style="--halo: #FF2A2A"><img src="assets/app-youtube.svg" width="192" height="192" alt="" /><i></i></span><span>YouTube</span></button>
             </div>
-            <div class="palco-lado sobe">
-              <div class="brilho"></div>
-              <div class="aparelho medio">
-                <img src="assets/tela-bloqueio.webp" width="620" height="1378" loading="lazy"
-                     alt="Lista de aplicativos instalados com caixas de seleção para bloqueio." />
-              </div>
-            </div>
-          </div>
         </div>
-      </div>
-
-      <div class="etapa corte">
-        <div class="marcador"><time>00:04</time></div>
-        <div class="conteudo">
-          <div class="texto sobe">
-            <p class="mono">Barrar</p>
-            <h2>Você abre o Instagram sem pensar.<br />E ele não abre.</h2>
-            <p>
-              Quatro segundos depois do play a mão já foi sozinha. O Android avisa
-              o StayOn que a janela mudou, ele confere a sua lista e
-              <strong>te devolve para a tela inicial no mesmo segundo.</strong>
-              Sem diálogo, sem "tem certeza?", sem espaço para negociar.
-            </p>
-          </div>
-
-          <!-- Os botões abaixo funcionam, respondem ao toque e mesmo assim não
-               levam a lugar nenhum. É o produto, não uma ilustração dele. -->
-          <div class="demo sobe">
-            <div class="demo-topo">
-              <span class="estado"><span class="ponto-vivo"></span> Sessão de foco ativa</span>
-              <span class="relogio" id="relogio-demo">44:53</span>
-            </div>
-            <div class="demo-corpo">
-              <p class="mono">Tente abrir um deles</p>
-              <div class="alvos">
-                <button class="alvo" type="button">
-                  <img class="logo" src="assets/app-instagram.png" width="48" height="48" alt="" />
-                  <span class="nome">Instagram</span>
-                </button>
-                <button class="alvo" type="button">
-                  <img class="logo" src="assets/app-tiktok.png" width="48" height="48" alt="" />
-                  <span class="nome">TikTok</span>
-                </button>
-                <button class="alvo" type="button">
-                  <img class="logo" src="assets/app-x.png" width="48" height="48" alt="" />
-                  <span class="nome">X</span>
-                </button>
-                <button class="alvo" type="button">
-                  <img class="logo" src="assets/app-youtube.png" width="48" height="48" alt="" />
-                  <span class="nome">YouTube</span>
-                </button>
+        <div class="escolha">
+          <p id="rotulo-escolha">O que mais te distrai?</p>
+          <div class="fichas" role="group" aria-labelledby="rotulo-escolha">
+                <button class="item" type="button" role="checkbox" aria-checked="true" data-app="Instagram"><span class="caixa"><svg viewBox="0 0 12 12" fill="none" stroke="#080808" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.4 5 8.8l4.6-5.4" /></svg></span>Instagram</button>
+                <button class="item" type="button" role="checkbox" aria-checked="true" data-app="TikTok"><span class="caixa"><svg viewBox="0 0 12 12" fill="none" stroke="#080808" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.4 5 8.8l4.6-5.4" /></svg></span>TikTok</button>
+                <button class="item" type="button" role="checkbox" aria-checked="false" data-app="X"><span class="caixa"><svg viewBox="0 0 12 12" fill="none" stroke="#080808" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.4 5 8.8l4.6-5.4" /></svg></span>X</button>
+                <button class="item" type="button" role="checkbox" aria-checked="false" data-app="YouTube"><span class="caixa"><svg viewBox="0 0 12 12" fill="none" stroke="#080808" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.4 5 8.8l4.6-5.4" /></svg></span>YouTube</button>
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="etapa">
-        <div class="marcador"><time>45:00</time></div>
-        <div class="conteudo">
-          <div class="dupla">
-            <div class="texto sobe">
-              <p class="mono">Somar</p>
-              <h2>A sessão acaba e vira número.</h2>
-              <p>
-                Tudo volta sozinho, sem você fazer nada. E o que fica é o que você
-                focou de verdade — <strong>medido, não estimado.</strong> Quanto
-                tempo, em quantas sessões, em quê, e como isso se compara a ontem.
-              </p>
-            </div>
-            <div class="palco-lado sobe">
-              <div class="brilho"></div>
-              <div class="aparelho medio">
-                <img src="assets/tela-insights.webp" width="620" height="1378" loading="lazy"
-                     alt="Tela de números com o foco de hoje, o insight principal e o gráfico dos últimos sete dias." />
-              </div>
-            </div>
-          </div>
+              <p class="nota" id="contagem-apps">2 apps barrados durante a sessão.</p>
+              <p class="recado" id="recado" aria-hidden="true"></p>
         </div>
       </div>
     </div>
   </section>
 
-  <section id="pilares" class="faixa pilares">
-    <p class="mono sobe">Sem letra miúda</p>
-    <h2 class="sobe">Sem taxa, sem conta, sem servidor.</h2>
-
-    <div class="ficha sobe">
-      <div><b>Grátis</b><span>Inteiro. Sem versão paga nem recurso trancado.</span></div>
-      <div><b>Sem conta</b><span>Abre e usa. Nenhum e-mail, nenhuma senha.</span></div>
-      <div><b>Sem servidor</b><span>Não existe backend. Não há para onde mandar.</span></div>
-      <div><b>No aparelho</b><span>Tudo fica no seu celular e some se você desinstalar.</span></div>
-      <div><b>Sem anúncios</b><span>Nenhuma propaganda, nenhum patrocínio, nada vendido.</span></div>
-    </div>
-
-    <div class="limite sobe">
-      <p class="mono">O que ele não faz</p>
-      <h3>Forçar parada derruba o bloqueio. Não tem jeito.</h3>
-      <p>
-        Se você entrar em Configurações → Aplicativos → StayOn → Forçar parada, o
-        Android desliga o serviço de acessibilidade e o bloqueio acaba até você
-        reativar na mão. Isso vale para qualquer app de bloqueio do sistema e não
-        é contornável: quem desliga é o Android, não o StayOn. Fechar pelo
-        gerenciador de tarefas, por outro lado, não muda nada — o bloqueio
-        continua e a sessão volta no mesmo ponto.
-      </p>
+  <!-- Cena 5. O preço é um zero, e a câmera passa por dentro dele. -->
+  <section class="cena preco" id="preco" style="--h: 400">
+    <div class="preso">
+      <p class="so-leitor">Preço: zero reais.</p>
+      <p class="cifrao" aria-hidden="true" data-b=".09 .19 .26 .35">R$</p>
+      <p class="parado zero" aria-hidden="true">R$ 0,00</p>
+      <div class="bloco baixo largo eixo" data-b=".12 .22 .28 .37"><h2 class="t2" data-foco>E não é teste grátis: <br class="largo-so" />todos os recursos já vêm liberados.</h2></div>
+      <div class="bloco centro" data-b=".62 .75 .86 .955"><p class="t2" data-foco>E a pegadinha? <br />Não tem. É um projeto <br />pessoal de código aberto.</p></div>
     </div>
   </section>
 
-  <section id="baixar" class="faixa baixar">
-    <p class="mono sobe">Instalar</p>
-    <h2 class="sobe">Ainda não está nas lojas.</h2>
-    <p class="chamada sobe">
-      Publicar custa uma taxa anual, ainda não paga. Até então são dois
-      caminhos — e eles não entregam a mesma coisa.
-    </p>
-
-    <div class="plataformas">
-      <article class="plataforma sobe">
-        <p class="mono">Android</p>
-        <h3>O StayOn inteiro, bloqueio incluído.</h3>
-
-        <ol class="passos">
-          <li><span class="mono">01</span><span>Baixe o <em>APK</em> e abra o arquivo no celular. O Android vai pedir para permitir instalação de fonte desconhecida.</span></li>
-          <li><span class="mono">02</span><span>No app, escolha o que barrar em <em>Foco → Apps bloqueados</em>.</span></li>
-          <li><span class="mono">03</span><span>Ative a permissão uma única vez em <em>Configurações → Acessibilidade → StayOn</em>. Sem ela o app funciona, mas não bloqueia nada.</span></li>
-        </ol>
-
-        <div class="fim">
-          <a class="botao claro" href="https://github.com/BeiruthDEV/StayOn/releases/latest/download/StayOn.apk" download>Baixar o APK</a>
-          <p class="selo-sob">android 7+ · 72 mb</p>
-        </div>
-      </article>
-
-      <article class="plataforma sobe">
-        <p class="mono">iPhone</p>
-        <h3>Tudo menos o bloqueio.</h3>
-        <p class="ressalva">
-          Barrar aplicativo é um serviço do Android, e o iOS não tem equivalente
-          aberto a quem não publica na App Store. No iPhone ficam as tarefas, os
-          hábitos, a agenda e o cronômetro com os números no fim —
-          <strong>mas nada fecha o Instagram para você.</strong>
-        </p>
-
-        <ol class="passos">
-          <li><span class="mono">01</span><span>Abra o StayOn no <em>Safari</em>. Precisa ser o Safari: nos outros navegadores do iPhone o atalho não vira aplicativo.</span></li>
-          <li><span class="mono">02</span><span>Toque em <em>Compartilhar</em>, o quadrado com a seta para cima.</span></li>
-          <li><span class="mono">03</span><span>Escolha <em>Adicionar à Tela de Início</em>. O ícone entra junto dos outros e abre em tela cheia, sem barra de navegador.</span></li>
-        </ol>
-
-        <div class="fim">
-          <a class="botao vazado" href="/app">Abrir o StayOn</a>
-          <p class="selo-sob">sem loja · sem conta · nada para instalar</p>
-        </div>
-      </article>
+  <!-- Cena 6. Uma hora num mostrador; cada tarefa ocupa a sua parte. -->
+  <section class="cena" id="cenarios" style="--h: 420">
+    <div class="preso">
+      <div class="bloco meio" data-b=".08 .17 .24 .30"><h2 class="menor" data-foco>O que você terminaria sem o celular te chamando?</h2></div>
+      <ul class="tarefas">
+        <li data-b=".29 .35 .47 .52"><div><h3 class="t1" data-foco>Estudar anatomia</h3></div><p class="minutos"><b>45</b> min</p></li>
+        <li data-b=".50 .56 .65 .70"><div><h3 class="t1" data-foco>Terminar o relatório</h3></div><p class="minutos"><b>90</b> min</p></li>
+        <li data-b=".68 .74 .82 .87"><div><h3 class="t1" data-foco>Ler um capítulo inteiro</h3></div><p class="minutos"><b>25</b> min</p></li>
+        <li data-b=".86 .91 .965 1"><div><h3 class="t1" data-foco>E você?</h3><p>Escreva o que vai fazer, escolha o tempo e comece. Dá para terminar a primeira sessão ainda hoje.</p><a class="botao ambar" href="#caminhos"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.500v8.500M5.500 7.500 9 11l3.500-3.500" /><path d="M3 15h12" /></svg>Baixar grátis</a></div></li>
+      </ul>
     </div>
+  </section>
 
+  <!-- Cena 7. A lente passeia rente à tela, uma por passo. -->
+  <section class="cena" id="jornada" style="--h: 450">
+    <div class="preso">
+      <div class="bloco centro" data-b=".05 .13 .19 .25"><h2 data-foco>Você decide uma vez. <br />O app segura.</h2></div>
+      <ol class="passos">
+        <li data-b=".27 .34 .45 .50"><h3 class="t2" data-foco>Diga o que vai fazer</h3><p>Estudar anatomia, 45 minutos. Com um nome, você sabe no que está agora e vê depois para onde foi o seu tempo.</p></li>
+        <li data-b=".52 .58 .68 .73"><h3 class="t2" data-foco>Marque o que atrapalha</h3><p>Só os apps que você escolher são barrados. Ligação, mapa e banco continuam funcionando, se você não marcar.</p></li>
+        <li data-b=".76 .82 .92 .97"><h3 class="t2" data-foco>Volte ao que importa</h3><p>Abriu sem pensar? Você cai na tela inicial e lembra do que estava fazendo. Se preferir só um aviso, troque <em>Fechar</em> por <em>Só avisar</em> no Perfil.</p></li>
+      </ol>
+      <div class="fones parado">
+        <img src="assets/angulo-sessao.webp" width="790" height="1342" loading="lazy" alt="Tela Nova sessão, com o nome do foco e a duração." />
+        <img src="assets/angulo-bloqueio.webp" width="757" height="1329" loading="lazy" alt="Tela de bloqueio, com dois aplicativos ligados." />
+        <img src="assets/angulo-foco.webp" width="749" height="1356" loading="lazy" alt="Tela da sessão em andamento, no modo Rígido." />
+      </div>
+    </div>
+  </section>
+
+  <!-- Cena 8. Os sete dias da semana de exemplo ficam em pé. -->
+  <section class="cena" id="numeros" style="--h: 360">
+    <div class="preso">
+      <div class="bloco alto eixo" data-b=".08 .20 .34 .42"><h2 data-foco>Descubra quanto <br class="largo-so" />você focou hoje.</h2></div>
+      <div class="bloco meio" data-b=".42 .52 .62 .70">
+        <p class="cifra"><b>1h10</b> de foco hoje, em duas sessões.</p>
+        <h3 class="t3">Tempo real, sem chute.</h3>
+        <p>Só conta o que você focou. Veja em que o tempo foi e se rendeu mais que ontem.</p>
+      </div>
+      <div class="bloco meio" data-b=".70 .79 .90 .98">
+        <h3 class="t2" data-foco>Acabou o tempo, <br class="largo-so" />seus apps voltam.</h3>
+        <p>Você não precisa desbloquear nada. E pode abrir o Instagram sem culpa: o que tinha para fazer já foi.</p>
+      </div>
+      <p class="exemplo" data-b=".12 .2 .9 .98">Telas e números de sessões de exemplo.</p>
+      <div class="fones parado">
+        <img src="assets/numeros-semana.webp" width="700" height="448" loading="lazy" alt="Gráfico da semana no StayOn, com o dia de hoje, 1 hora e 10 minutos de foco, em âmbar." />
+        <img src="assets/angulo-insights.webp" width="819" height="1331" loading="lazy" alt="Tela Insights do StayOn: 1 hora e 10 minutos de foco hoje, 10 minutos a mais que ontem." />
+      </div>
+    </div>
+  </section>
+
+  <!-- Cena 9. O letreiro desenha o que o app não tem, e risca. -->
+  <section class="cena" id="pilares" style="--h: 430">
+    <div class="preso">
+      <h2 class="t3" data-b=".12 .19 2 3">Você não dá nada em troca.</h2>
+      <ul class="credos" id="credos" data-b=".13 .22 2 3">
+        <li><h3 class="t1">Grátis</h3><p>Todos os recursos, sem plano premium e sem pedir cartão.</p></li>
+        <li><h3 class="t1">Sem conta</h3><p>Instalou, usou. Ninguém pede o seu e-mail nem cria senha.</p></li>
+        <li><h3 class="t1">Sem servidor</h3><p>Nada do que você escreve sai para a internet. O app só consulta a lista de feriados.</p></li>
+        <li><h3 class="t1">No aparelho</h3><p>Suas tarefas, hábitos e sessões ficam com você, e funcionam sem internet.</p></li>
+        <li><h3 class="t1">Sem anúncios</h3><p>Nada pisca na tela tentando te vender alguma coisa.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="perguntas" id="perguntas">
+    <div class="titulo">
+      <h2 data-olho>Perguntas</h2>
+      <p class="t3">As que valem fazer antes de instalar.</p>
+    </div>
+    <div class="respostas">
+        <details name="perguntas" open id="sair" style="--i: 0">
+          <summary><span class="t2">E se eu quiser parar no meio?</span><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 3v16M3 11h16" /></svg></summary>
+          <div>
+            <p><strong>Você pode. É só pausar ou encerrar, e os apps voltam na hora.</strong></p>
+            <p>A diferença é que agora isso é uma decisão: você precisa abrir o StayOn e tocar no botão. O que ele barra é a mão que vai sozinha, não você.</p>
+          </div>
+        </details>
+        <details name="perguntas" id="seguro" style="--i: 1">
+          <summary><span class="t2">É seguro instalar por APK?</span><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 3v16M3 11h16" /></svg></summary>
+          <div>
+            <p>O Android mostra um aviso porque o arquivo não veio da Play Store. O código do StayOn é aberto, então <a href="https://github.com/BeiruthDEV/StayOn">qualquer pessoa pode conferir no GitHub</a> o que ele faz. O botão desta página baixa direto de lá.</p>
+          </div>
+        </details>
+        <details name="perguntas" id="permissao" style="--i: 2">
+          <summary><span class="t2">Por que ele pede Acessibilidade?</span><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 3v16M3 11h16" /></svg></summary>
+          <div>
+            <p>É por ela que o Android avisa ao StayOn que um app foi aberto. Ele lê só o nome do app, nunca o que está na sua tela. Você ativa uma vez. Sem ela, o resto funciona, mas nada é bloqueado.</p>
+          </div>
+        </details>
+        <details name="perguntas" id="alem" style="--i: 3">
+          <summary><span class="t2">Ele só bloqueia apps?</span><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 3v16M3 11h16" /></svg></summary>
+          <div>
+            <p>Não. Também organiza as tarefas do dia, os hábitos, a rotina da semana e a agenda, tudo no mesmo app. Você pode começar uma sessão de foco direto de uma tarefa.</p>
+          </div>
+        </details>
+        <details name="perguntas" id="limite" style="--i: 4">
+          <summary><span class="t2">Dá para burlar o bloqueio?</span><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 3v16M3 11h16" /></svg></summary>
+          <div>
+            <p><strong>Dá: em Configurações → Aplicativos → StayOn → Forçar parada.</strong></p>
+            <p>Isso desliga a permissão até você ativar de novo, e quem controla é o Android, não o app. Já fechar o StayOn ou tirar ele dos recentes não libera nada: o bloqueio continua até o tempo acabar.</p>
+          </div>
+        </details>
+        <details name="perguntas" id="dados" style="--i: 5">
+          <summary><span class="t2">Para onde vão os meus dados?</span><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 3v16M3 11h16" /></svg></summary>
+          <div>
+            <p>Para lugar nenhum. O que você cria fica no seu celular e some se você desinstalar. <a href="privacidade.html">Leia a página de privacidade.</a></p>
+          </div>
+        </details>
+        <details name="perguntas" id="no-iphone" style="--i: 6">
+          <summary><span class="t2">Funciona no iPhone?</span><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M11 3v16M3 11h16" /></svg></summary>
+          <div>
+            <p>Tudo menos o bloqueio, porque o iOS não abre esse recurso para apps fora da App Store. <a href="#iphone">Veja o que dá para usar no iPhone.</a></p>
+          </div>
+        </details>
+    </div>
+  </section>
+
+  <section class="baixar" id="baixar">
+    <!-- Cena 10. A frase passa num letreiro curvo. -->
+    <div class="cruzar" id="cruzar"><div class="preso"><h2>Baixe direto, sem loja.</h2></div></div>
+    <!-- Cenas 11 e 12. O letreiro desenha o código QR (de verdade: aponte a câmera) e depois o botão Compartilhar. -->
+    <article class="caminho" id="caminhos">
+      <div class="miolo">
+        <div class="lado">
+          <p class="t3 aviso-caminhos" data-olho>Falta pouco para a sua primeira sessão. Qual é o seu celular?</p>
+          <nav class="trilho" aria-label="Escolha o seu aparelho"><a href="#caminhos" aria-current="true">Android</a><a href="#iphone">iPhone</a></nav>
+          <h3 class="menor" data-olho><span class="longo">Instale e comece a focar hoje.</span><span class="curto">Instale e comece hoje.</span></h3>
+          <ol class="instrucoes">
+            <li data-olho><span><span class="longo">Baixe o <em>APK</em> e abra no celular. O Android vai pedir para você permitir, porque ele não veio da Play Store.</span><span class="curto">Baixe o <em>APK</em>, abra e permita a instalação.</span></span></li>
+            <li data-olho><span><span class="longo">No app, na aba <em>Foco</em>, toque em <em>Bloquear apps</em> e marque o que te distrai.</span><span class="curto">No app, marque o que te distrai.</span></span></li>
+            <li data-olho><span><span class="longo">Ative o StayOn em <em>Configurações → Acessibilidade</em>. É uma vez só, e é o que faz o bloqueio funcionar.</span><span class="curto">Ative o StayOn em <em>Acessibilidade</em>.</span></span></li>
+          </ol>
+          <div class="fecho" data-olho>
+            <a class="botao ambar" href="https://github.com/BeiruthDEV/StayOn/releases/latest/download/StayOn.apk" download><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.500v8.500M5.500 7.500 9 11l3.500-3.500" /><path d="M3 15h12" /></svg>Baixar o APK</a>
+            <p class="nota"><span class="longo">Grátis, sem conta. Android 7 ou mais novo, 72 MB.<span class="com-qr"><br />No computador? Aponte a câmera para o código.</span></span><span class="curto">Grátis · Android 7+ · 72 MB</span></p>
+          </div>
+        </div>
+        <div class="qr"><img src="assets/qr-apk.svg" width="296" height="296" loading="lazy" alt="Código QR com o link direto do APK." /></div>
+      </div>
+    </article>
+
+    <article class="caminho" id="iphone">
+      <div class="miolo">
+        <div class="lado">
+          <nav class="trilho" aria-label="Escolha o seu aparelho"><a href="#caminhos">Android</a><a href="#iphone" aria-current="true">iPhone</a></nav>
+          <h3 class="menor" data-olho><span class="longo">No iPhone, tudo menos o bloqueio.</span><span class="curto">No iPhone, sem o bloqueio.</span></h3>
+          <p class="ressalva" data-olho>
+            <span class="longo">Você organiza tarefas, hábitos e agenda, cronometra o foco e vê os
+            seus números. <strong>Mas nada fecha o Instagram para você:</strong> o iOS
+            não abre esse recurso para apps fora da App Store.</span><span class="curto">Tarefas, hábitos e timer funcionam. O iOS só não deixa fechar outros apps.</span>
+          </p>
+          <ol class="instrucoes">
+            <li data-olho><span><span class="longo">Abra o StayOn no <em>Safari</em>. Precisa ser o Safari: nos outros navegadores do iPhone o atalho não vira aplicativo.</span><span class="curto">No <em>Safari</em>, toque em <em>Abrir o StayOn</em>, abaixo.</span></span></li>
+            <li data-olho><span><span class="longo">Toque em <em>Compartilhar</em>, o quadrado com a seta para cima.</span><span class="curto">Toque em <em>Compartilhar</em>.</span></span></li>
+            <li data-olho><span><span class="longo">Escolha <em>Adicionar à Tela de Início</em>. O ícone entra junto dos outros e abre em tela cheia, sem barra de navegador.</span><span class="curto">Escolha <em>Adicionar à Tela de Início</em>.</span></span></li>
+          </ol>
+          <div class="fecho" data-olho>
+            <a class="botao claro" href="/app">Abrir o StayOn</a>
+            <p class="nota"><span class="longo">Grátis, sem loja e sem conta.</span><span class="curto">Grátis e sem conta.</span></p>
+          </div>
+        </div>
+      </div>
+    </article>
   </section>
 </main>
 
 <footer>
-  <div class="faixa rodape">
-    <span>StayOn · projeto pessoal</span>
-    <span><a href="https://github.com/BeiruthDEV/StayOn">github.com/BeiruthDEV/StayOn</a></span>
+  <!-- Cena 13. A sessão zera e o celular é largado de tela para baixo. -->
+  <div class="cena final" id="final" style="--h: 280">
+    <div class="preso">
+      <div class="bloco centro topo-fim" data-b=".47 .66 2 3"><p class="enorme" data-foco>Agora larga <br />o celular.</p><a class="botao ambar" href="#caminhos"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.500v8.500M5.500 7.500 9 11l3.500-3.500" /><path d="M3 15h12" /></svg>Baixar grátis</a></div>
+      <div class="rodape" data-b=".60 .74 2 3">
+        <p class="assina"><img src="assets/marca.png" width="287" height="191" alt="" /> StayOn <span>projeto pessoal</span></p>
+        <ul>
+          <li><a href="#jornada">Como funciona</a></li>
+          <li><a href="#pilares">O que é</a></li>
+          <li><a href="#perguntas">Perguntas</a></li>
+          <li><a href="privacidade.html">Privacidade</a></li>
+          <li><a href="https://github.com/BeiruthDEV/StayOn">GitHub <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 13.500 13 5M6 5h7v7" /></svg></a></li>
+        </ul>
+      </div>
+    </div>
   </div>
 </footer>
+</div>
 
-<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+<canvas class="aparelho" id="aparelho" aria-hidden="true"></canvas>
 
+<!-- A página inteira é uma sessão de 45 minutos: este relógio desce com o tempo e
+     com a rolagem até zerar no rodapé. É desenho; o texto diz o mesmo. -->
+<div class="relogio" id="relogio" aria-hidden="true"><svg class="led" data-led="45:00" data-vivo></svg></div>
+<div class="cortina" id="cortina"><canvas aria-hidden="true"></canvas><div class="dito" aria-hidden="true"><span class="vetado"><img id="dito-app" src="assets/app-instagram.svg" width="192" height="192" alt="" /><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"><circle cx="50" cy="50" r="46" pathLength="1" /><path d="M17.500 17.500l65 65" pathLength="1" /></svg></span><p class="grande" id="dito"></p><p class="pequeno">StayOn voltou à tela inicial durante o foco.</p></div></div>
+<p class="so-leitor" id="aviso" role="status" aria-live="polite"></p>
+
+<script src="assets/letreiro.js"></script>
 <script>
-  // Dois mostradores, o mesmo relógio: a página inteira está dentro de uma
-  // sessão que corre enquanto você lê.
-  (function () {
-    const mostradores = [document.getElementById('relogio-selo'), document.getElementById('relogio-demo')];
-    let restante = 44 * 60 + 57;
+(function () {
+  'use strict';
+  const $ = function (id) { return document.getElementById(id); };
+  const todos = function (s, pai) { return [...(pai || document).querySelectorAll(s)]; };
+  const raiz = document.documentElement;
+  const mov = raiz.classList.contains('mov');
+  const limitar = function (n) { return n < 0 ? 0 : n > 1 ? 1 : n; };
+  const misturar = function (a, b, k) { return a + (b - a) * k; };
+  const suave = function (a, b, x) { const t = limitar((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const assenta = function (t) { t = 1 - limitar(t); return 1 - t * t * t * t; };
 
-    setInterval(function () {
-      if (restante > 0) restante -= 1;
-      const texto = String(Math.floor(restante / 60)).padStart(2, '0') + ':' + String(restante % 60).padStart(2, '0');
-      mostradores.forEach(function (m) { if (m) m.textContent = texto; });
-    }, 1000);
-  })();
+  /* ---------- relógio de pontos ---------- */
 
-  // Entrada por rolagem.
-  //
-  // Esconder conteúdo por JavaScript é arriscado: se o observador não disparar,
-  // a página fica em branco. Por isso há três caminhos para revelar, e o último
-  // é um prazo fixo que não depende de nada.
-  (function () {
-    const alvos = [...document.querySelectorAll('.sobe')];
-
-    function revelar(el) {
-      if (el.classList.contains('dentro')) return;
-      const vizinhos = [...el.parentElement.children].filter(function (n) {
-        return n.classList.contains('sobe');
-      });
-      el.style.transitionDelay = Math.min(vizinhos.indexOf(el), 5) * 80 + 'ms';
-      el.classList.add('dentro');
+  const DIGITOS = {
+    0: '01110100011000110001100011000101110', 1: '00100011000010000100001000010001110',
+    2: '01110100010000100010001000100011111', 3: '11111000100010000010000011000101110',
+    4: '00010001100101010010111110001000010', 5: '11111100001111000001000011000101110',
+    6: '00110010001000011110100011000101110', 7: '11111000010001000100010000100001000',
+    8: '01110100011000101110100011000101110', 9: '01110100011000101111000010001001100',
+  };
+  const vivos = [];
+  todos('[data-led]').forEach(function (svg) {
+    const texto = svg.dataset.led, digitos = texto.replace(':', '');
+    const inicio = [], casas = [];
+    let larg = 1, meio = -1, pontos = '';
+    for (const c of texto) { if (c === ':') { meio = larg; larg += 2; } else { inicio.push(larg); casas.push([]); larg += 6; } }
+    for (let l = 0; l < 9; l++) for (let c = 0; c < larg; c++) {
+      const casa = inicio.findIndex(function (i) { return c >= i && c < i + 5; });
+      const digito = casa >= 0 && l >= 1 && l < 8;
+      const aceso = digito ? DIGITOS[digitos[casa]][(l - 1) * 5 + c - inicio[casa]] === '1' : c === meio && (l === 3 || l === 5);
+      pontos += '<circle cx="' + (c * 10 + 5) + '" cy="' + (l * 10 + 5) + '" r="3.9"' + (aceso ? ' class="a"' : '') + (digito ? ' data-casa="' + casa + '"' : '') + '/>';
     }
-
-    alvos.forEach(function (el) {
-      if (el.getBoundingClientRect().top < innerHeight) revelar(el);
-    });
-
-    if ('IntersectionObserver' in window) {
-      const observador = new IntersectionObserver(function (entradas) {
-        entradas.forEach(function (entrada) {
-          if (!entrada.isIntersecting) return;
-          revelar(entrada.target);
-          observador.unobserve(entrada.target);
-        });
-      }, { rootMargin: '0px 0px -8% 0px', threshold: .12 });
-
-      alvos.forEach(function (el) { observador.observe(el); });
+    svg.setAttribute('viewBox', '0 0 ' + larg * 10 + ' 90');
+    svg.innerHTML = pontos;
+    if ('vivo' in svg.dataset) {
+      todos('[data-casa]', svg).forEach(function (p) { casas[p.dataset.casa].push(p); });
+      vivos.push({ casas: casas, texto: digitos });
     }
+  });
+  function mostrar(segundos) {
+    segundos = Math.max(0, Math.round(segundos));
+    const texto = String(Math.floor(segundos / 60)).padStart(2, '0') + String(segundos % 60).padStart(2, '0');
+    vivos.forEach(function (v) {
+      if (v.texto === texto) return;
+      for (let i = 0; i < 4; i++) {
+        if (texto[i] !== v.texto[i]) v.casas[i].forEach(function (p, n) { p.classList.toggle('a', DIGITOS[texto[i]][n] === '1'); });
+      }
+      v.texto = texto;
+    });
+  }
 
-    setTimeout(function () { alvos.forEach(revelar); }, 2000);
-  })();
+  /* ---------- a demonstração: vale com ou sem movimento ---------- */
 
-  // Os botões respondem, mas não abrem nada — que é exatamente o que acontece
-  // no aparelho com a sessão correndo.
-  (function () {
-    const aviso = document.getElementById('aviso');
-    let sumir;
+  const itens = todos('.item'), icones = todos('.icone');
+  const recado = $('recado'), aviso = $('aviso');
+  const barrados = function () { return itens.filter(function (i) { return i.getAttribute('aria-checked') === 'true'; }); };
 
-    document.querySelectorAll('.alvo').forEach(function (alvo) {
-      alvo.addEventListener('click', function () {
-        alvo.classList.remove('barrado');
-        void alvo.offsetWidth;
-        alvo.classList.add('barrado');
+  // Quem está na lista ganha o aro âmbar no ícone.
+  const marcar = function () { const b = barrados().map(function (i) { return i.dataset.app; }); icones.forEach(function (i) { i.classList.toggle('marcado', b.includes(i.dataset.app)); }); };
+  marcar();
+  itens.forEach(function (item) {
+    item.addEventListener('click', function () {
+      item.setAttribute('aria-checked', String(item.getAttribute('aria-checked') !== 'true'));
+      marcar();
+      const n = barrados().length;
+      $('contagem-apps').textContent = n === 0 ? 'Nenhum app escolhido ainda.'
+        : n + (n === 1 ? ' app barrado' : ' apps barrados') + ' durante a sessão.';
+      // O convite aponta para algo que de fato vai barrar.
+      const alvo = barrados()[0];
+      icones.forEach(function (i) { i.classList.toggle('chama', !!alvo && i.dataset.app === alvo.dataset.app); });
+    });
+  });
 
-        aviso.textContent = 'StayOn fechou: sessão de foco em andamento';
-        aviso.classList.add('visivel');
+  const cortina = $('cortina');
+  let abrirCortina, calarRecado;
+  // Quem desenha a cortina é o filme; parada, ela é só um fundo âmbar.
+  let fechar = function () { cortina.classList.add('dita'); }, abrirDeNovo = function () { cortina.classList.remove('dita'); };
+  function reabrir() {
+    clearTimeout(abrirCortina);
+    if (!cortina.classList.contains('fechada')) return;
+    cortina.classList.remove('fechada');
+    abrirDeNovo();
+  }
+  function dizer(texto) {
+    recado.textContent = texto;
+    recado.classList.add('visivel');
+    clearTimeout(calarRecado);
+    calarRecado = setTimeout(function () { recado.classList.remove('visivel'); }, 4200);
+  }
+  icones.forEach(function (icone) {
+    icone.addEventListener('click', function () {
+      const app = icone.dataset.app;
+      icones.forEach(function (i) { i.classList.remove('chama'); });
+      if (!barrados().some(function (i) { return i.dataset.app === app; })) {
+        const texto = app + ' abriria: você não marcou.';
+        dizer(texto);
+        aviso.textContent = texto;
+        icone.classList.remove('barrado');
+        return;
+      }
+      $('dito').textContent = app + ' não abre.'; $('dito-app').src = icone.querySelector('img').src;
+      aviso.textContent = '';
+      requestAnimationFrame(function () { aviso.textContent = app + ' não abre. StayOn voltou à tela inicial durante o foco.'; });
+      recado.classList.remove('visivel');
+      icone.classList.add('barrado');
+      cortina.classList.add('fechada');
+      fechar(icone);
+      clearTimeout(abrirCortina);
+      abrirCortina = setTimeout(function () { reabrir(); dizer('StayOn voltou à tela inicial durante o foco'); }, 2500);
+    });
+  });
+  cortina.addEventListener('click', reabrir);
 
-        clearTimeout(sumir);
-        sumir = setTimeout(function () {
-          aviso.classList.remove('visivel');
-          alvo.classList.remove('barrado');
-        }, 2600);
+  /* ---------- menu ---------- */
+
+  const abre = $('abre-menu'), menu = $('menu');
+  menu.inert = true;
+  function alternarMenu(abrir, devolver) {
+    abre.setAttribute('aria-expanded', String(abrir));
+    menu.classList.toggle('aberto', abrir);
+    menu.inert = !abrir;
+    if (!abrir && devolver) abre.focus();
+  }
+  const menuAberto = function () { return menu.classList.contains('aberto'); };
+  abre.addEventListener('click', function () { alternarMenu(!menuAberto()); });
+  // Tab a partir do botão entra direto no menu.
+  abre.addEventListener('keydown', function (e) {
+    if (e.key === 'Tab' && !e.shiftKey && menuAberto()) { e.preventDefault(); menu.querySelector('a').focus(); }
+  });
+  addEventListener('pointerdown', function (e) { if (menuAberto() && !menu.contains(e.target) && !abre.contains(e.target)) alternarMenu(false); });
+  menu.addEventListener('focusout', function (e) { if (e.relatedTarget && !menu.contains(e.relatedTarget) && e.relatedTarget !== abre) alternarMenu(false); });
+  menu.addEventListener('click', function (e) { if (e.target.closest('a')) alternarMenu(false); });
+  addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    reabrir();
+    if (menuAberto()) alternarMenu(false, true);
+  });
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', function () { location.reload(); });
+
+  if (!mov) return;
+
+  /* ======================================================================
+     O filme. Uma tomada só: a rolagem é o tempo, a câmera nunca corta.
+     Sem ele a página acima já está completa.
+     ====================================================================== */
+
+  let mundo = null;
+  try { mundo = window.criarLetreiro($('mundo')); } catch (e) { console.warn(e); }
+  if (!mundo) { raiz.classList.remove('mov'); return; }
+
+  // As telas do aparelho são desenhadas em 3D; quem ouve a página recebe a mesma descrição.
+  const falas = todos('.fone.parado, .fones.parado img').map(function (img) {
+    const s = document.createElement('span');
+    s.className = 'so-leitor'; s.setAttribute('role', 'img'); s.setAttribute('aria-label', img.alt);
+    img.closest('.preso').append(s);
+    return s;
+  });
+
+  function fatiar(el, classe) {
+    const textos = [];
+    const anda = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    while (anda.nextNode()) {
+      const n = anda.currentNode;
+      if (n.nodeType === 3 ? n.data.trim() && !n.parentElement.closest('svg') : n.matches('svg')) textos.push(n);
+    }
+    let conta = 0;
+    textos.forEach(function (n) {
+      const pecas = document.createDocumentFragment();
+      const vestir = function (dentro) {
+        const m = document.createElement('span');
+        if (classe) { m.className = classe; m.style.setProperty('--n', conta++); m.append(dentro); }
+        else { m.className = 'm'; const s = document.createElement('span'); s.append(dentro); m.append(s); }
+        return m;
+      };
+      if (n.nodeType === 1) { const lugar = document.createTextNode(''); n.replaceWith(lugar); lugar.replaceWith(vestir(n)); return; }
+      n.data.split(/(\s+)/).forEach(function (t) { if (t) pecas.append(t.trim() ? vestir(t) : ' '); });
+      n.replaceWith(pecas);
+    });
+  }
+
+  /* ---------- batidas: cada texto entra e sai de foco, como numa lente ---------- */
+
+  todos('[data-foco], [data-chega]:is(h1)').forEach(function (el) { fatiar(el, 'p'); });
+  const cenas = todos('.cena, #cruzar').map(function (el) { return { id: el.id, el: el, preso: el.firstElementChild, y: 0, r: 1 }; });
+  const cena = function (id) { return cenas.find(function (c) { return c.id === id; }); };
+  const batidas = todos('[data-b]').map(function (el) {
+    const n = el.dataset.b.trim().split(/\s+/).map(Number), partes = [];
+    if (!el.closest('.abertura') && el.tagName !== 'UL') {
+      todos(':scope > *, :scope > div > *', el).forEach(function (f) {
+        if (f.matches('br, b, span') || (f.matches('div') && !f.matches('.demo > div')) || (f.parentElement !== el && el.matches('.demo'))) return;
+        if (f.matches('[data-foco]')) partes.push(...todos('.p', f)); else partes.push(f);
+      });
+    }
+    return { el: el, c: cena(el.closest('.cena').id), n: n, partes: partes, antes: '', vivo: false, ent: 0 };
+  });
+  const credos = todos('#credos > li');
+  credos.forEach(function (li, i) { li.style.setProperty('--i', i); });
+
+  const lente = function (el, falta, sobe, cresce) {
+    if (falta <= .001) { el.style.opacity = 1; el.style.filter = el.style.transform = 'none'; return; }
+    el.style.opacity = limitar(1.25 - falta * 1.25).toFixed(3);
+    el.style.filter = 'blur(' + (falta * 16).toFixed(2) + 'px)';
+    el.style.transform = 'translate3d(0,' + (falta * sobe).toFixed(3) + 'em,0) scale(' + (1 + falta * cresce).toFixed(4) + ')';
+  };
+  function textos(Y) {
+    batidas.forEach(function (b) {
+      const p = (Y - b.c.y) / b.c.r, n = b.n;
+      const ent = n[1] <= n[0] ? 1 : limitar((p - n[0]) / (n[1] - n[0])), sai = limitar((p - n[2]) / (n[3] - n[2]));
+      b.ent = ent * (1 - sai);
+      const chave = ent.toFixed(4) + sai.toFixed(4);
+      if (chave === b.antes) return;
+      b.antes = chave;
+      const vivo = ent > .55 && sai < .5;
+      if (vivo !== b.vivo) { b.vivo = vivo; b.el.classList.toggle('vivo', vivo); }
+      const some = sai * sai * (1.6 - .6 * sai), total = b.partes.length;
+      if (!total) { lente(b.el, Math.max(1 - assenta(ent), some), .2, sai ? .05 : .03); return; }
+      b.el.classList.toggle('rola', ent > 0 && sai < 1 && (ent < 1 || sai > 0));
+      b.el.style.opacity = ent <= 0 ? 0 : (1 - limitar(some * 1.2)).toFixed(3);
+      b.el.style.filter = sai > 0 && sai < 1 ? 'blur(' + (some * 16).toFixed(2) + 'px)' : 'none';
+      b.el.style.transform = sai > 0 ? 'scale(' + (1 + some * .05).toFixed(4) + ')' : 'none';
+      if (b.fim && ent === 1) return;
+      b.fim = ent === 1;
+      b.partes.forEach(function (f, i) {
+        const d = total > 1 ? 1 - Math.pow(1 - i / (total - 1), 1.35) : 0;   // a cadência fecha no fim
+        lente(f, 1 - assenta(ent * 1.9 - d * .9), .3, .06);
       });
     });
-  })();
+    // Os cinco "sem": o foco passa por um de cada vez, e a lista abre espaço para a explicação dele.
+    const q = progressoCredos(Y);
+    if (q > .05 && q < 1.4) {
+      let y = 0;
+      credos.forEach(function (li, i) {
+        const longe = suave(.30, .78, Math.abs(i - ondeCredos(q))), chave = longe.toFixed(3) + y.toFixed(1);
+        const t = li.firstElementChild, x = li.lastElementChild;
+        if (li.dataset.k !== chave) {
+          li.dataset.k = chave;
+          li.style.transform = 'translate3d(0,' + y.toFixed(2) + 'px,0)';
+          t.style.opacity = 1 - longe * .5; t.style.transform = 'scale(' + (1 - longe * .22).toFixed(4) + ')';
+          x.style.opacity = limitar(1 - longe * 1.9); x.style.filter = longe > .01 ? 'blur(' + (longe * 10).toFixed(2) + 'px)' : 'none';
+        }
+        y += m.credoT * (1 - longe * .16) + m.credoP[i] * (1 - longe);
+      });
+    }
+  }
+  const progressoCredos = function (Y) { const c = cena('pilares'); return (Y - c.y) / c.r; };
+  const ondeCredos = function (q) { return Math.max(0, Math.min(4, (q - .20) / .74 * 5 - .5)); };
+
+  /* ---------- trilhas: valores em posições da página, ligados sem quina e sem passar do ponto ---------- */
+
+  let trilhas = {};
+  const chave = function (x, o) { for (const n in o) (trilhas[n] = trilhas[n] || { k: [], i: 0 }).k.push([x, o[n]]); };
+  function acertar() {
+    for (const n in trilhas) {
+      const t = trilhas[n], k = t.k.sort(function (a, b) { return a[0] - b[0]; }), u = k.length;
+      t.s = new Float64Array(u); t.i = 0;
+      for (let i = 1; i < u - 1; i++) {
+        const h0 = k[i][0] - k[i - 1][0], h1 = k[i + 1][0] - k[i][0];
+        const d0 = h0 > 0 ? (k[i][1] - k[i - 1][1]) / h0 : 0, d1 = h1 > 0 ? (k[i + 1][1] - k[i][1]) / h1 : 0;
+        t.s[i] = d0 * d1 <= 0 ? 0 : 3 * (h0 + h1) / ((2 * h1 + h0) / d0 + (h1 + 2 * h0) / d1);
+      }
+    }
+  }
+  function ler(n, x) {
+    const t = trilhas[n], k = t.k, u = k.length - 1;
+    if (x <= k[0][0]) return k[0][1];
+    if (x >= k[u][0]) return k[u][1];
+    let i = t.i;
+    while (i > 0 && x < k[i][0]) i--;
+    while (i < u - 1 && x >= k[i + 1][0]) i++;
+    t.i = i;
+    const h = k[i + 1][0] - k[i][0]; if (h <= 0) return k[i + 1][1];
+    const s = (x - k[i][0]) / h, r = 1 - s;
+    return k[i][1] * (1 + 2 * s) * r * r + t.s[i] * h * s * r * r + k[i + 1][1] * s * s * (3 - 2 * s) - t.s[i + 1] * h * s * s * r;
+  }
+
+  /* ---------- medidas ---------- */
+
+  const m = { vh: 0, l: 0, asp: 1, pe: false, fim: 1 };
+  const topoDe = function (el) { let y = 0; while (el) { y += el.offsetTop; el = el.offsetParent; } return y; };
+  const em = function (id, p) { const c = cena(id); return c.y + p * c.r; };
+  let qualidade = 1, formas = [];
+
+  function medir() {
+    const cv = $('mundo');
+    m.vh = cenas[0].preso.offsetHeight; m.l = cv.clientWidth; m.asp = cv.clientWidth / Math.max(1, cv.clientHeight);
+    m.pe = matchMedia('(max-width: 820px), (max-aspect-ratio: 1/1)').matches;
+    cenas.forEach(function (c) { c.y = topoDe(c.el); c.r = Math.max(1, c.el.offsetHeight - m.vh); });
+    m.perg = topoDe($('perguntas')); m.baixar = topoDe($('caminhos')); m.iphone = topoDe($('iphone'));
+    // Meia largura da grade central, na unidade da cena (metade da altura da janela).
+    m.borda = (m.l / 2 - document.querySelector('#escolha .bloco').offsetLeft) / (m.vh / 2);
+    m.credoT = credos[0].firstElementChild.offsetHeight; m.credoP = credos.map(function (li) { return li.lastElementChild.offsetHeight + m.credoT * .34; });
+    raiz.style.setProperty('--credos', m.credoT * (1 + 4 * .84) + Math.max.apply(null, m.credoP) + 'px');
+    centros = null; m.fim = Math.max(1, raiz.scrollHeight - innerHeight);
+    if (mundo.medir(qualidade) || tela.width !== mundo.COLS) { tela.width = mundo.COLS; tela.height = mundo.ROWS; mostrando = ''; }
+    raiz.style.setProperty('--baixar', $('topo').querySelector('nav > .botao').offsetWidth + 8 + 'px');
+    if (palco) palco.medir(qualidade);
+    batidas.forEach(function (b) { b.antes = ''; b.fim = false; });
+    trilhas = {}; roteiro(); acertar();
+  }
+
+  /* ---------- o roteiro ---------- */
+
+  // Encaixe do celular no suporte: a borda de baixo apoia nos dentes e ele recosta 30 graus.
+  const T = function () { return m.pe ? .50 : .70; }, PISO = function () { return m.pe ? -.72 : -.80; };
+  const encaixe = function (graus) {
+    const a = graus * Math.PI / 180, t = T();
+    return [PISO() + t * (.5148 + .969 * Math.cos(a)), t * (.4025 - .969 * Math.sin(a))];
+  };
+  const D1 = .25, CAM = 5.2;
+
+  function roteiro() {
+    const pe = m.pe, A = m.asp, lado = function (d, e) { return pe ? e : d; };
+    const X = function (cx) { return (cx * 2 - 1) * A; }, y = function (cy) { return 1 - cy * 2; };
+    // Quanto a tela é mais estreita que o cinema: o texto não encolhe com ela, então a cena abre espaço.
+    const estreita = lado(Math.max(0, 1.9 - A), 0), baixa = !pe && m.vh < 500;
+    // Na abertura o celular ocupa o que sobra entre o cabeçalho e o título, seja qual for a tela.
+    const ch = document.querySelector('.chamada'), fr = document.querySelector('.frase');
+    const sob = m.vh - ch.offsetTop + lado(20 * m.vh / 860, 16);
+    raiz.style.setProperty('--sob', sob + 'px');
+    const cimaH = lado(baixa ? 14 : m.vh * .045, 48), baseH = m.vh - sob - fr.offsetHeight, livre = baseH - cimaH - 6;
+    const abT = pe ? Math.max(.2, Math.min(.50, livre / m.vh / 1.10)) : livre / m.vh / 1.08;
+    const abY = pe ? Math.min(.345, (48 + livre / 2) / m.vh) : (cimaH + livre / 2) / m.vh;
+    // O celular das cenas encosta na borda direita da grade; o texto, na esquerda.
+    const cabe = lado(Math.min(1, A / 1.62), 1), B = m.borda;
+    const painel0 = { f: 2.6, arf: 0, gir: 0, ax: 0, ay: 0, az: 0, dx: 0, dy: lado(1 - (cimaH + livre * .5) / m.vh * 2, 1 - abY * 2), dz: 0, espelho: 0, brilho: 1, glow: 1 };
+
+    /* 1. Abertura: o celular é os dois-pontos. */
+    chave(em('inicio', 0), Object.assign({}, painel0));
+    chave(em('inicio', 0), { ambX: 0, ambY: .1, ambR: 1.15, ambI: .10, praX: -A, praY: .9, praR: 1.3, praI: .10 });
+    chave(em('inicio', 0), { fx: X(.5), fy: y(abY), fz: 0, tam: abT, rx: -5, ry: lado(-20, -24), rz: lado(-11, -17), solto: 1, forca: 1, lente: 0, tela: 1, vcam: CAM, varf: 0, vgir: 0, chao: 0, sup: 0, supg: -60, enc: 0, mer: 0, abre: 0, foco: 0 });
+    chave(em('inicio', .12), { ry: lado(-17, -20), rz: lado(-10, -16) });
+
+    /* 2. Escolha: o ruído da parede se apaga, da lista para fora. */
+    chave(em('escolha', .30), { fx: lado(B - .40 * cabe, 0), fy: y(lado(.5, .70)), tam: lado(.84 * cabe, .50), rx: 0, ry: 334, rz: 0, gir: lado(-9, 0), dy: 0, dz: 0, brilho: 1, ambX: X(lado(.75, .5)), ambY: 0, ambI: .07, praI: .08 });
+    chave(em('escolha', .72), { fx: lado(B - .42 * cabe, 0), fy: y(lado(.5, .70)), tam: lado(.86 * cabe, .51), rx: 0, ry: 350, rz: 0, gir: lado(-4, 0), brilho: .8, f: 2.6 });
+
+    /* 3. Pouso. A parede deita e vira chão; mundo e aparelho passam a dividir a mesma câmera. */
+    const piso = PISO(), sx = lado(B - .44, 0), alto = encaixe(0), px = [sx, piso + .6 * T() / .7, 0];
+    const cam = function (x, arf, gir) { chave(x, { varf: arf, vgir: gir, arf: arf, gir: gir }); };
+    const base = { f: CAM, ax: 0, ay: px[1] - piso, az: 0, dx: px[0], dy: px[1], dz: 0 };
+    chave(em('contagem', .06), { rz: 34, fx: lado(B - .40, 0), fy: lado(.12, .10), tam: lado(.78, .54) });
+    chave(em('contagem', .26), Object.assign({ espelho: .0, brilho: 1 }, base));
+    chave(em('contagem', .30), { fx: sx, fy: alto[0] + .34, fz: alto[1], tam: T(), rx: 0, ry: 720, rz: 0, solto: .4, sup: 1, supg: 0, chao: .15 });
+    chave(em('contagem', .10), { sup: 0, supg: -60, solto: 1, chao: 0, fz: 0 });
+    chave(em('contagem', .40), { fx: sx, fy: alto[0], fz: alto[1], tam: T(), rx: 0, ry: 720, rz: 0, solto: 0, enc: 0, chao: .5 });
+    chave(em('contagem', .49), { enc: 1 });
+    cam(em('contagem', .26), 13, lado(-24, -16)); cam(em('contagem', .27), 13, lado(-24, -16));
+    chave(em('escolha', .8), { varf: 0, vgir: 0 });
+    cam(em('contagem', .80), 15, lado(16, 14));
+    // A câmera entra na tela.
+    cam(em('contagem', .98), 30, 0); cam(em('contagem', 1), 30, 0);
+    chave(em('contagem', .79), Object.assign({ mer: 0, forca: 1, brilho: 1, chao: .5, ambI: .10, ambX: sx, ambY: -.5, praI: .10 }, base));
+    chave(em('contagem', .90), { brilho: .7 }); chave(em('contagem', .955), { brilho: 0, forca: 1, chao: .1 });
+    chave(em('contagem', .98), Object.assign({ mer: 1 }, base)); chave(em('contagem', 1), Object.assign({ forca: 0, mer: 1, enc: 1, brilho: 0 }, base));
+    [.8, 1].forEach(function (p) { chave(em('contagem', p), { fx: sx, fy: alto[0], fz: alto[1], tam: T(), rx: 0, ry: 720, rz: 0, vcam: CAM, abre: 0, foco: 0, lente: 0, sup: 1, supg: 0 }); });
+
+    /* 4. Dentro da tela. */
+    const muro = { f: 2.6, arf: 0, gir: 0, ax: 0, ay: 0, az: 0, dx: 0, dy: lado(.12, .32), dz: 0, espelho: 0 };
+    chave(em('demonstracao', .001), Object.assign({ brilho: 0 }, muro, { dz: -.25 }));
+    chave(em('demonstracao', .05), { ambX: 0, ambY: -.2, ambR: 1.2, ambI: .06, praI: .07 });
+    chave(em('demonstracao', .22), { brilho: .55, ambI: .13 });
+    chave(em('demonstracao', .50), { brilho: .8, dz: 0, ambI: .07 });
+    chave(em('demonstracao', .92), Object.assign({ brilho: .9 }, muro));
+
+    /* 5. O preço é um zero e a câmera passa por dentro dele. */
+    chave(em('preco', .02), Object.assign({}, muro, { dy: 0 }));
+    const desvio = lado(.36, 0);
+    chave(em('preco', .14), { f: 2.4, brilho: 1, az: lado(.95, 1.5), giro: 0, dx: desvio * 3.35 / 2.4, dy: lado(.16 * 3.35 / 2.4, .06), ambI: .09, ambY: 0, praI: .08 });
+    chave(em('preco', .28), { az: lado(.80, 1.3), giro: .04, dx: desvio * 3.2 / 2.4, dy: lado(.16 * 3.2 / 2.4, .06) });
+    chave(em('preco', .45), { az: -2.6, dx: 0, dy: 0, brilho: .9 });
+    const volta0 = lado(.98, 1.963);
+    // No fim do túnel o zero deitou: é a moldura do texto.
+    chave(em('preco', .70), { az: lado(-9.7, -9.8), giro: volta0, brilho: .34 }); chave(em('preco', .84), { az: lado(-10.75, -10.2), giro: volta0, brilho: .34 });
+    chave(em('preco', .955), { az: -12.6, giro: volta0, brilho: .9 });
+    chave(em('preco', .957), { az: 14, giro: 0, brilho: 0, gir: 0, dx: 0 });
+    chave(em('preco', .965), { brilho: 1, arco: 2 });
+
+    /* 6. Uma hora num mostrador. */
+    const az = lado(1.25, 2.5), cx = lado(B - .56, 0), anel = cx * (2.4 + az) / 2.4;
+    m.anel = 50 + cx / A * 50;
+    const relog = { az: az, dx: anel, dy: lado(0, .26) * (2.4 + az) / 2.4, gir: 0, arf: 0, f: 2.4 };
+    chave(em('cenarios', .10), Object.assign({ brilho: 1, arco: 1.6, ambX: X(m.anel / 100), ambY: lado(0, .26), ambR: 1, ambI: .06, praI: .08 }, relog));
+    chave(em('cenarios', .24), { arco: 0 }); chave(em('cenarios', .36), { arco: .75, ambI: .10 });
+    chave(em('cenarios', .475), { arco: .75 }); chave(em('cenarios', .57), { arco: 1.5, ambI: .16 });
+    chave(em('cenarios', .655), { arco: 1.5 }); chave(em('cenarios', .75), { arco: 25 / 60, ambI: .08 });
+    chave(em('cenarios', .83), { arco: 25 / 60 }); chave(em('cenarios', .90), { arco: 0, ambI: .05 });
+    chave(em('cenarios', .93), relog); chave(em('preco', .02), { espelho: 0 }); chave(em('jornada', .96), { espelho: 0 });
+
+    /* 7. A lente rente à tela. */
+    const solta = { f: 2.4, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 0, gir: 0, arf: 0 };
+    chave(em('jornada', .10), Object.assign({ brilho: lado(.5, .3), ambX: X(.7), ambY: .2, ambR: 1.4, ambI: .10, praX: -A * .6, praY: .7, praI: .10, glow: 1 }, solta));
+    const macro = { vcam: 2.2, varf: 0, vgir: 0, abre: 2.4, foco: 2.1, solto: .35, chao: 0, sup: 0, enc: 0, mer: 0, fz: 0 };
+    chave(em('jornada', .04), Object.assign({ forca: 0, lente: 5 }, macro));
+    const fila = lado([
+      [.24, [.40, -.30, 2.5, -54, 26, 18]], [.36, [.52, -.10, 2.4, -48, 18, 14]], [.47, [.62, .06, 2.3, -42, 11, 11]],
+      [.53, [.30, .46, 2.75, -26, -50, -10]], [.62, [.42, .22, 2.6, -20, -42, -8]], [.70, [.52, .06, 2.45, -15, -34, -6]],
+      [.765, [.64, -.30, 2.6, -30, 40, 14]], [.86, [.60, -.08, 2.35, -24, 30, 10]], [.95, [.58, .04, 2.2, -18, 22, 7]],
+    ], [
+      [.24, [.02, .22, 1.35, -50, 26, 16]], [.36, [.06, .32, 1.3, -44, 18, 12]], [.47, [.08, .38, 1.25, -38, 11, 9]],
+      [.53, [-.12, .46, 1.45, -24, -44, -9]], [.62, [-.04, .40, 1.4, -18, -36, -7]], [.70, [.02, .36, 1.32, -14, -30, -5]],
+      [.765, [.12, .20, 1.4, -28, 38, 12]], [.86, [.06, .30, 1.3, -22, 28, 9]], [.95, [.04, .36, 1.22, -16, 20, 6]],
+    ]);
+    fila.forEach(function (k) { const v = k[1]; chave(em('jornada', k[0]), { fx: v[0] * lado(Math.max(1, A / 1.78), 1) + lado((k[0] > .5 && k[0] < .74 ? .42 : .34) + estreita * .30, 0), fy: v[1], tam: v[2], rx: v[3], ry: v[4], rz: v[5] }); });
+    [[.24, 0, 5], [.32, 1, 0], [.455, 1, 0], [.505, 0, 5], [.515, 0, 5], [.57, 1, 0], [.685, 1, 0], [.735, 0, 5], [.748, 0, 5], [.80, 1, 0], [.925, 1, 0], [.98, 0, 5]]
+      .forEach(function (k) { chave(em('jornada', k[0]), { forca: k[1], lente: k[2] }); });
+    chave(em('jornada', .26), { brilho: lado(.45, .26) }); chave(em('jornada', .95), Object.assign({ brilho: lado(.45, .26) }, macro, solta));
+
+    /* 8. Os sete dias em pé. */
+    const pat = { f: 3.4, ay: .5, ax: 0, az: lado(.75 + estreita * .8, 0), dx: lado(0, -.04), dy: lado(-.42, -.30), dz: lado(0, -2.2) };
+    const fn = lado(B - .42 * cabe, 0), azl = 3.3;
+    const longe = { az: lado(azl, 0), dz: lado(0, -3.6), dx: lado((fn + .20) * (3.4 + azl) / 3.4, 0), dy: lado(-.22, -.72) };
+    chave(em('numeros', .10), Object.assign({ gir: lado(-34, -66), arf: 9, barra: 0, espelho: .28, brilho: 1, ambX: X(.6), ambY: -.4, ambR: 1.2, ambI: .07, praI: .10 }, pat));
+    chave(em('numeros', .33), { barra: 1, gir: lado(-18, -56), arf: 10 });
+    chave(em('numeros', .36), Object.assign({ brilho: 1 }, pat));
+    chave(em('numeros', .52), Object.assign({ gir: lado(6, -30), arf: lado(9, 15), brilho: lado(.42, 1) }, pat, longe));
+    chave(em('numeros', .92), Object.assign({ gir: lado(16, 10), arf: lado(10, 18), barra: 1, espelho: .28, brilho: lado(.42, 1) }, pat, longe));
+    chave(em('numeros', .30), { vcam: CAM, abre: 0, foco: 0, lente: 3, forca: 0, solto: 1, varf: 0, vgir: 0, chao: .0, fx: X(lado(.98, .5)), fy: y(lado(.60, .86)), tam: lado(.74, .5), rx: 0, ry: -62, rz: -8 });
+    chave(em('numeros', .37), { forca: 1 });
+    chave(em('numeros', .50), { lente: 0, fx: lado(fn + .03, 0), fy: y(lado(.51, m.vh < 760 ? .705 : .675)), tam: lado(.84 * cabe, m.vh < 760 ? .45 : .50), rx: 0, ry: -20, rz: 0 });
+    chave(em('numeros', .90), { fx: lado(fn, 0), fy: y(lado(.5, m.vh < 760 ? .705 : .675)), tam: lado(.86 * cabe, m.vh < 760 ? .46 : .51), ry: 10, rz: 0, rx: 0, forca: 1, lente: 0 });
+    chave(em('numeros', 1), { forca: 0, lente: 4, fy: y(lado(.38, .6)), ry: 34 });
+
+    /* 9. A parede volta e desenha, uma a uma, as coisas que o app não tem. */
+    const quadroNegro = Object.assign({}, solta, { f: 2.6 });
+    chave(em('numeros', .97), { brilho: lado(.42, 1) });
+    chave(em('pilares', .02), Object.assign({ espelho: 0, brilho: 1, ambX: X(lado(.72, .5)), ambY: lado(0, -.5), ambR: 1.1, ambI: .10, praI: .04, giro: 0 }, quadroNegro));
+    // Nas perguntas a parede se apaga inteira: ali só se lê.
+    chave(m.perg - m.vh * .75, { ambI: .10, brilho: 1 });
+    chave(m.perg - m.vh * .28, Object.assign({ ambX: X(.26), ambY: -.4, ambI: .05, brilho: 0 }, quadroNegro));
+    chave(em('cruzar', 0) - m.vh * .40, Object.assign({ brilho: 0 }, quadroNegro)); chave(em('cruzar', .10), solta);
+
+    /* 10. O letreiro curvo. */
+    const fita = { f: 2.4, ax: 0, ay: 0, az: lado(.35, .6), dx: 0, dy: 0, dz: 0 };
+    chave(em('cruzar', .30), Object.assign({ gir: -15, arf: 4, brilho: 1, ambX: 0, ambY: 0, ambR: 1.4, ambI: .10, praI: .06 }, fita));
+    chave(em('cruzar', .95), Object.assign({ gir: 15, arf: -4, brilho: 1 }, fita, { az: lado(-.05, .4) }));
+
+    /* 11 e 12. O letreiro vira um código QR que funciona, e depois o botão Compartilhar do iPhone. */
+    // O código tem sempre 410 da grade de 1120, encostado na borda direita da parede: nada dele sai de quadro.
+    const lq = 410 * (B / 560), azq = 72 * 2.06 * A / 192 * 2.6 / lq - 2.6, cq = (96 - 38) / 72 * lq; m.qrX = 58 * 2.06 * A / 192;
+    const mural = { f: 2.6, ax: 0, ay: 0, az: azq, dx: 0, dy: 0, dz: 0, gir: 0, arf: 0 };
+    m.temQr = !pe && !baixa;
+    chave(m.baixar - m.vh * .35, Object.assign({ brilho: m.temQr ? 1 : .35, ambX: lado(cq, 0), ambY: 0, ambR: 1.2, ambI: .09, praI: .05 }, mural));
+    chave(em('final', -.62), Object.assign({ brilho: m.temQr ? 1 : .35 }, mural));
+
+    /* 13. A sessão zera e o celular é largado. */
+    const p2 = lado(baixa ? -.62 : -.50, -.34), pv = [0, p2 + .3, 0], fundo = { f: CAM, ax: 0, ay: .3, az: 0, dx: 0, dy: pv[1], dz: 0 }, tf = lado(baixa ? .40 : .49, .42);
+    m.fundo = { piso: p2, pivo: pv };
+    chave(em('final', -.50), Object.assign({ brilho: 0, forca: 0 }, fundo));
+    cam(em('final', -.50), 6, -30);
+    chave(em('final', -.20), { brilho: 1, ambX: 0, ambY: -.5, ambR: 1.1, ambI: .10, praI: .09 });
+    chave(em('final', -.18), { forca: 0, lente: 2, fx: 0, fy: lado(-.02, .02), fz: 0, tam: lado(.66, .5), rx: 0, ry: -30, rz: -6, solto: 1, vcam: CAM, chao: .4, abre: 0, foco: 0 });
+    chave(em('final', .02), { forca: 1, lente: 0 });
+    chave(em('final', .20), { rx: 0, ry: 8, rz: 0, fy: .02, tam: lado(.68, .52), solto: .8 });
+    chave(em('final', .37), { rx: -42, ry: 122, rz: 6, fy: -.08 });
+    chave(em('final', .50), { rx: -90, ry: 180, rz: 0, fy: p2 + .055 * tf, tam: tf, solto: 0, chao: 1.1 });
+    cam(em('final', .50), 25, -12); cam(em('final', 1.2), 29, 14);
+    chave(em('final', .66), { ambI: .13, brilho: 1 }); chave(em('final', 1), Object.assign({ brilho: .55, chao: .35, ambI: .05, praI: .07 }, fundo));
+
+    /* Que forma as luzes têm e onde passam de uma para outra. */
+    formas = [
+      ['painel', em('escolha', .88)], ['mesa', em('contagem', .27)], ['mesa', em('demonstracao', 0)],
+      ['painel', em('demonstracao', 0) + .1], ['painel', em('demonstracao', .955)], ['tunel', em('preco', .14)], ['tunel', em('preco', .956)],
+      ['mostrador', em('preco', .956) + .1], ['mostrador', em('cenarios', .925)], ['bokeh', em('jornada', .11)], ['bokeh', em('jornada', .955)],
+      ['barras', em('numeros', .15)], ['barras', em('numeros', .955)], ['painel', em('pilares', .12)], ['painel', em('cruzar', .05)],
+      ['fitas', em('cruzar', .30)], ['fitas', em('cruzar', .97)], ['painel', m.baixar - m.vh * .25], ['painel', em('final', -.51)], ['mesa', em('final', -.51) + .1],
+    ];
+    m.pouso = em('contagem', .40); m.cola = em('contagem', .4); m.queda = em('final', .495);
+    // Para onde a câmera mergulha: o vão escuro entre os segundos e a barra de progresso.
+    const a30 = -Math.PI / 6, S = [0, (.5 - 1104 / 1628) * 1.938 * T(), .055 * T()], dk = encaixe(30);
+    const W = [sx, dk[0] + S[1] * Math.cos(a30) - S[2] * Math.sin(a30), dk[1] + S[1] * Math.sin(a30) + S[2] * Math.cos(a30)];
+    const q = [W[0] - px[0], W[1] - px[1], W[2] - px[2]], b30 = Math.PI / 6;
+    const V = [q[0] + px[0], q[1] * Math.cos(b30) - q[2] * Math.sin(b30) + px[1], q[1] * Math.sin(b30) + q[2] * Math.cos(b30) + px[2]];
+    m.mergulho = { pivo: px, ate: [-V[0], -V[1], CAM - D1 - V[2]], d0: CAM - V[2] };
+    raiz.style.setProperty('--anel', m.anel + '%');
+  }
+
+  /* ---------- o que a parede mostra ---------- */
+
+  const tela = document.createElement('canvas'), tinta = tela.getContext('2d', { willReadFrequently: true });
+  let mostrando = '';
+  const AMBAR = '#ff9f1a', PRATA = '#c9ccd2';
+  function escrever(nome, desenhar, seco) {
+    if (nome === mostrando) return;
+    mostrando = nome;
+    tinta.setTransform(1, 0, 0, 1, 0, 0); tinta.globalAlpha = 1;   // cada desenho começa com o pincel limpo
+    tinta.clearRect(0, 0, tela.width, tela.height);
+    tinta.textAlign = 'center'; tinta.textBaseline = 'alphabetic';
+    if (desenhar) desenhar(tinta, tela.width, tela.height);
+    mundo.painel(tinta.getImageData(0, 0, tela.width, tela.height).data, seco);
+  }
+  // Letra com altura e largura escolhidas em luzes, não em pixels.
+  function letra(c, t, x, y, larg, alt, cor) {
+    c.save(); c.font = '800 100px "Plus Jakarta Sans", "Arial Black", sans-serif'; c.fillStyle = cor || AMBAR;
+    const w = Math.max(1, c.measureText(t).width);
+    c.translate(x, y); c.scale(larg / w, alt / 70); c.fillText(t, 0, 35); c.restore();
+  }
+  function hora(c, W, H, t) {
+    if (m.pe) {
+      // Em pé ele lê como no app: os minutos em cima, os segundos embaixo.
+      const x = W * .145, y = H * .305;
+      [[t[0], x, y], [t[1], W - x, y], [t[2], x, y + 44], [t[3], W - x, y + 44]].forEach(function (d, i) { c.globalAlpha = i < 2 ? 1 : .55; letra(c, d[0], d[1], d[2], d[0] === '1' ? 13 : 22, 38); });
+      return;
+    }
+    // O vão do meio acompanha a largura do aparelho.
+    const passo = 2.06 * m.asp / W, vao = Math.min(66, Math.max(40, .86 / passo)), casa = Math.min(34, (W * .84 - vao) / 4), alt = Math.min(46, .78 / passo);
+    [-1.5, -.5, .5, 1.5].forEach(function (n, i) { letra(c, t[i], W / 2 + n * casa + (n < 0 ? -1 : 1) * vao / 2, H / 2, t[i] === '1' ? casa * .55 : casa * .88, alt); });
+  }
+  // Ícones genéricos de aviso, sem marca de ninguém.
+  const CORACAO = 'M8 14.2C3.2 10.8 1 8.2 1 5.2 1 3 2.7 1.4 4.7 1.4c1.400 0 2.600.7 3.300 1.900.7-1.200 1.900-1.900 3.300-1.900C13.300 1.400 15 3 15 5.200c0 3-2.200 5.600-7 9z';
+  const SINO = 'M8 1.200c-3 0-4.800 2.200-4.800 5v3.200L1.800 12h12.400l-1.400-2.600V6.200c0-2.800-1.800-5-4.800-5zM6.200 13.200a1.800 1.800 0 0 0 3.600 0z';
+  const TOCAR = 'M3.200 1.600v12.800L14.400 8z';
+  const BALAO = 'M1 2.400h14v9H7.400L4 14.600v-3.200H1z';
+  const GLIFOS = [CORACAO, SINO, TOCAR, BALAO].map(function (d) { return new Path2D(d); });
+  let avisos = [];
+  function sortearAvisos() {
+    const W = tela.width, H = tela.height, cx = Math.floor(W / 22), cy = Math.floor(H / 23);
+    avisos = [];
+    for (let l = 0; l < cy; l++) for (let c = 0; c < cx; c++) avisos.push({ x: (c + .5) * W / cx - 8, y: (l + .5) * H / cy - 8, g: (c * 7 + l * 5) % 4, ponto: (c * 5 + l * 3) % 7 === 0 });
+    avisos.sort(function (a, b) { return m.pe ? a.y - b.y || a.x - b.x : a.x + a.y * .35 - b.x - b.y * .35; });
+  }
+  let pulso = 0;
+  function ruido(vivos) {
+    escrever('i' + vivos + '.' + pulso + '.' + tela.width, function (c) {
+      avisos.forEach(function (a, i) {
+        if (i < avisos.length - vivos) return;
+        const novo = (i * 13 + pulso * 7) % 31 === 0;
+        c.save(); c.translate(a.x, a.y); c.globalAlpha = novo ? 1 : .55; c.fillStyle = PRATA; c.fill(GLIFOS[(a.g + (novo ? pulso : 0)) % 4]);
+        c.globalAlpha = 1; if (a.ponto || novo) { c.fillStyle = AMBAR; c.beginPath(); c.arc(15, 1.5, 3, 0, 7); c.fill(); }
+        c.restore();
+      });
+    });
+  }
+  function fitas(agora, Y) {
+    const anda = Math.floor(agora / 1000 * 15 + (Y - em('cruzar', 0)) * .05), frase = 'BAIXE DIRETO, SEM LOJA', W = tela.width;
+    escrever('f' + anda, function (c, _, H) {
+      c.textAlign = 'left'; c.font = '800 31px "Plus Jakarta Sans", "Arial Black", sans-serif';
+      const passo = Math.round(c.measureText(frase).width + 34);
+      for (let f = 0; f * 36 < H; f++) {
+        c.fillStyle = f % 2 ? PRATA : AMBAR;
+        let x = f % 2 ? (anda % passo) - passo - 40 : -((anda + f * 60) % passo);
+        for (; x < W; x += passo) { c.fillText(frase, x, f * 36 + 30); c.beginPath(); c.arc(x + passo - 17, f * 36 + 18, 5, 0, 7); c.fill(); }
+      }
+    }, true);
+  }
+  /* Desenhos do letreiro, numa grade de 24. Cada um acende e, se o app não tem aquilo, leva um risco âmbar. */
+  const QR = '1fd8e857f.1059c7e41.1742f3c5d.175ee035d.174d72c5d.1043e6841.1fd55557f.11f9600.de0cc0cb.b0a1a2b8.19e340c59.3fdb058.3df1c9f7.19269fb5.1740a14ab.1db101212.15b39b24.ca5729f6.1a720682e.1686a0483.a49b2efe.a36fbb27.13f67a270.e206918e.5eac9f7.d4e910.1fddf095d.1050a531f.1756963ff.174def604.17508880c.1052e527d.1fcf94e8c'.split('.').map(function (l) { return parseInt(l.slice(0, -8) || '0', 16).toString(2) + parseInt(l.slice(-8), 16).toString(2).padStart(32, '0'); }).map(function (l) { return l.slice(-33).padStart(33, '0'); });
+  const DESENHOS = [
+    null,
+    'M12 3.500a4.200 4.200 0 1 0 .01 0z M4 21c0-4.500 3.400-7.200 8-7.200s8 2.700 8 7.200',
+    'M4 3.500h16v7H4z M4 13.500h16v7H4z M7.500 7h.01 M7.500 17h.01 M11 7h5.500 M11 17h5.500',
+    'M8.200 2h7.600a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8.200a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M9.200 12.200l2.100 2.100 3.800-4.300',
+    'M3 9.500v5h3.500l8.500 4.500V5L6.500 9.500z M18.500 9c1.700 1.700 1.700 4.300 0 6',
+  ].map(function (d) { return d && new Path2D(d); });
+  const CAIXA = new Path2D('M8.500 9H5.500v12h13V9h-3'), SETA = new Path2D('M12 15V2.500M7.800 6.500 12 2.500l4.200 4'), RISCO = new Path2D('M3.500 21.500 20.500 2.500');
+  // x na unidade da cena; tam em luzes.
+  function noQuadro(c, W, H, x, y, tam, faz) { c.save(); c.translate(W / 2 + x * W / (2.06 * m.asp) - tam / 2, H / 2 + y * H - tam / 2); c.scale(tam / 24, tam / 24); c.lineWidth = 2.1; c.lineCap = 'round'; c.lineJoin = 'round'; faz(); c.restore(); }
+  const lugarDesenho = function (W, H, faz, c) { noQuadro(c, W, H, m.pe ? -.12 * m.asp : m.borda - .50, m.pe ? .30 : 0, m.pe ? 50 : 50, faz); };
+  function semIsso(q) {
+    const o = ondeCredos(q), i = Math.round(o), falta = i === 3 ? 0 : Math.round(suave(-.30, .12, o - i + (i === 0 ? .30 : 0)) * 14), chega = suave(.02, .16, q);
+    escrever('s' + i + '.' + falta + '.' + Math.round(chega * 10), chega > 0 && function (c, W, H) {
+      lugarDesenho(W, H, function () {
+        c.globalAlpha = chega; c.strokeStyle = c.fillStyle = i === 3 ? AMBAR : PRATA;
+        if (DESENHOS[i]) c.stroke(DESENHOS[i]); else { c.font = '800 15px "Plus Jakarta Sans", "Arial Black", sans-serif'; c.fillText('R$', 12, 17.500); }
+        if (!falta) return;
+        c.beginPath(); c.rect(0, 24 - falta / 14 * 24, 24, 24); c.clip();
+        c.globalCompositeOperation = 'destination-out'; c.lineWidth = 4.8; c.stroke(RISCO);
+        c.globalCompositeOperation = 'source-over'; c.lineWidth = 2.1; c.strokeStyle = AMBAR; c.stroke(RISCO);
+      }, c);
+    });
+  }
+  function codigo(c, W, H) {
+    const x0 = Math.round(W / 2 + m.qrX * W / (2.06 * m.asp)) - 36;
+    c.fillStyle = PRATA; c.fillRect(x0, 0, 72, H);
+    QR.forEach(function (l, y) { for (let x = 0; x < 33; x++) if (l[x] === '1') c.clearRect(x0 + 3 + x * 2, 3 + y * 2, 2, 2); });
+  }
+  function parede2D(agora, Y, texto) {
+    if (Y < em('inicio', .55)) return escrever('h' + texto + m.pe, function (c, W, H) { hora(c, W, H, texto); });
+    if (Y < em('contagem', .3)) {
+      const p = (Y - em('escolha', 0)) / cena('escolha').r;
+      pulso = Math.floor(agora / 520);
+      return ruido(Math.round(avisos.length * (1 - suave(.10, .60, p))));
+    }
+    if (Y < em('demonstracao', .44)) {
+      // O polegar encosta na tela e o toque se espalha.
+      const r = Math.round((Y - em('demonstracao', .05)) / (cena('demonstracao').r * .30) * 110);
+      return escrever('t' + Math.max(0, r), r > 0 && function (c, W, H) {
+        [[0, 1], [-16, .5], [-30, .25]].forEach(function (a) { if (r + a[0] < 1) return; c.globalAlpha = a[1] * limitar(1.25 - r / 110); c.strokeStyle = AMBAR; c.lineWidth = 3.4; c.beginPath(); c.arc(W / 2, H * (m.pe ? .36 : .5), r + a[0], 0, 7); c.stroke(); });
+        // O anel some no escuro antes de chegar ao fim da parede.
+        c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in';
+        const g = c.createLinearGradient(0, 0, 0, H); [[0, 0], [.42, 1], [.58, 1], [1, 0]].forEach(function (p) { g.addColorStop(p[0], 'rgba(0,0,0,' + p[1] + ')'); });
+        c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+      });
+    }
+    if (Y < em('demonstracao', .93)) return escrever('');
+    if (Y < em('preco', .5)) return escrever('zero', function (c, W, H) { letra(c, '0', W / 2, H / 2, m.pe ? 60 : 40, m.pe ? 84 : 58, PRATA); });
+    if (Y > em('numeros', .90) && Y < m.perg - m.vh * .55) return semIsso(progressoCredos(Y));
+    if (Y > em('cruzar', 0) - m.vh * .42 && Y < m.baixar - m.vh * .68) return fitas(agora, Y);
+    if (Y > m.baixar - m.vh && Y < em('final', -.6) && m.temQr) {
+      if (Y < m.iphone - m.vh * .5) return escrever('qr', codigo);
+      return escrever('envia', function (c, W, H) { noQuadro(c, W, H, m.qrX, 0, 60, function () { c.strokeStyle = PRATA; c.stroke(CAIXA); c.strokeStyle = AMBAR; c.stroke(SETA); }); });
+    }
+    escrever('');
+  }
+
+  /* ---------- a cortina do bloqueio: pontos de luz que nascem onde o dedo tocou ---------- */
+
+  const SALA = '#060507';
+  const papel = cortina.querySelector('canvas'), pena = papel.getContext('2d');
+  let cobre = 0, cobrir = 0, cobrirEm = 0, centro = [0, 0], abrindo = null;
+  fechar = function (icone) {
+    const r = icone.getBoundingClientRect(), img = icone.querySelector('img');
+    centro = [r.left + r.width / 2, r.top + r.width / 2];
+    cobrir = 1; cobrirEm = performance.now() + (cobre > 0 ? 0 : 190);
+    const n = Math.min(1.5, devicePixelRatio || 1);
+    papel.width = innerWidth * n; papel.height = innerHeight * n; pena.scale(n, n);
+    if (abrindo) abrindo.remove();
+    // O aplicativo chega a abrir, como no aparelho. Dura menos que um piscar.
+    abrindo = document.createElement('div'); abrindo.className = 'abrindo'; abrindo.append(img.cloneNode());
+    document.body.append(abrindo);
+    const c = 'inset(' + r.top + 'px ' + (innerWidth - r.right) + 'px ' + (innerHeight - r.top - r.width) + 'px ' + r.left + 'px round 36px)';
+    abrindo.animate([{ clipPath: c }, { clipPath: 'inset(0 0 0 0 round 0)' }], { duration: 340, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' });
+  };
+  abrirDeNovo = function () { cobrir = 0; cobrirEm = 0; cortina.classList.remove('dita'); if (abrindo) { abrindo.remove(); abrindo = null; } };
+  function pintarCortina(agora, dt) {
+    if (cobre === cobrir || agora < cobrirEm) return;
+    cobre = cobrir ? Math.min(1, cobre + dt / .56) : Math.max(0, cobre - dt / .46);
+    cortina.classList.toggle('dita', cobrir === 1 && cobre > .62);
+    const W = innerWidth, H = innerHeight;
+    pena.clearRect(0, 0, W, H);
+    if (cobre === 0) return;
+    if (cobre === 1) { pena.fillStyle = SALA; pena.fillRect(0, 0, W, H); return; }
+    const passo = Math.max(22, Math.min(38, W / 44)), meio = passo * .5, longe = Math.hypot(Math.max(centro[0], W - centro[0]), Math.max(centro[1], H - centro[1]));
+    // Duas ondas: a luz passa primeiro, o escuro vem atrás e fica.
+    [[AMBAR, 0], [SALA, .20]].forEach(function (o) {
+    pena.fillStyle = o[0]; pena.beginPath();
+    for (let l = 0, y = 0; y < H + passo; y += passo * .866, l++) for (let x = l % 2 ? meio : 0; x < W + passo; x += passo) {
+      const d = Math.hypot(x - centro[0], y - centro[1]) / longe, k = limitar(cobre * 2.05 - o[1] - d * .75), r = passo * .62 * k * k * (3 - 2 * k);
+      if (r > .4) { pena.moveTo(x + r, y); pena.arc(x, y, r, 0, 6.2832); }
+    }
+    pena.fill();
+    });
+  }
+
+  /* ---------- mouse ---------- */
+
+  let mexeuRato = false;
+  const rato = { x: 0, y: 0, ax: 0, ay: 0, f: 0, ate: 0 };
+  addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse') return;
+    rato.ax = e.clientX / innerWidth * 2 - 1; rato.ay = 1 - e.clientY / innerHeight * 2; rato.ate = performance.now() + 900; mexeuRato = true;
+  }, { passive: true });
+  const demo = batidas.find(function (b) { return b.el.id === 'demo'; });
+  const giros = icones.map(function () { return [0, 0]; });
+  /* Cada ícone é uma peça com mola própria: cresce com a chegada do mouse, vira o rosto para ele e afunda no toque. */
+  let centros = null, sobre = -1;
+  const pecas = icones.map(function (ic, i) {
+    const p = { el: ic.querySelector('.peca'), nome: ic.lastElementChild, v: [0, 0, 0, 0], s: [0, 0, 0, 0], aperta: 0, foco: 0 };   // perto, giro x, giro y, desvio
+    ic.addEventListener('pointerdown', function () { p.aperta = 1; });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { ic.addEventListener(t, function () { p.aperta = 0; }); });
+    ic.addEventListener('focus', function () { p.foco = ic.matches(':focus-visible') ? 1 : 0; }); ic.addEventListener('blur', function () { p.foco = 0; });
+    ic.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') sobre = i; }); ic.addEventListener('pointerleave', function () { if (sobre === i) sobre = -1; });
+    return p;
+  });
+  function moverPecas(dt) {
+    if (!centros) centros = icones.map(function (ic) { let x = ic.offsetWidth / 2, y = pecas[0].el.offsetHeight / 2, e = ic; while (e && !e.matches('.preso')) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return [x, y, ic.offsetWidth]; });
+    const mx = (rato.ax + 1) / 2 * innerWidth, my = (1 - rato.ay) / 2 * innerHeight, passo = Math.min(dt, 1 / 30);
+    pecas.forEach(function (p, i) {
+      const c = centros[i], dx = (mx - c[0]) / c[2], dy = (my - c[1]) / c[2], d2 = dx * dx + dy * dy;
+      let perto = toque || !mexeuRato ? 0 : Math.exp(-d2 * 1.5); if (sobre === i || p.foco) perto = 1;
+      const dentro = sobre === i ? 1 : perto * .5, lado = sobre >= 0 && sobre !== i ? Math.sign(i - sobre) * 9 / Math.abs(i - sobre) : 0;
+      const alvo = [perto - p.aperta * 1.15, p.foco && sobre < 0 ? 0 : limitar(.5 - dy) * 2 * dentro - dentro, p.foco && sobre < 0 ? 0 : (limitar(dx + .5) * 2 - 1) * dentro, lado];
+      let parado = true;
+      for (let k = 0; k < 4; k++) { p.s[k] += ((alvo[k] - p.v[k]) * 210 - p.s[k] * 19) * passo; p.v[k] += p.s[k] * passo; if (Math.abs(p.s[k]) > .002 || Math.abs(alvo[k] - p.v[k]) > .001) parado = false; }
+      if (parado && p.quieto) return;
+      p.quieto = parado;
+      const e = p.el.style;
+      e.transform = 'perspective(1100px) translate3d(' + p.v[3].toFixed(2) + 'px,' + (-10 * p.v[0]).toFixed(2) + 'px,' + (46 * p.v[0]).toFixed(1) + 'px) rotateX(' + (p.v[1] * 17).toFixed(2) + 'deg) rotateY(' + (p.v[2] * 19).toFixed(2) + 'deg) scale(' + (1 + p.v[0] * .10).toFixed(4) + ')';
+      p.nome.style.transform = 'translate3d(' + p.v[3].toFixed(2) + 'px,' + (6 * p.v[0]).toFixed(2) + 'px,0)';
+      e.setProperty('--pr', limitar(p.v[0]).toFixed(3)); e.setProperty('--gx', (50 + p.v[2] * 50).toFixed(1) + '%'); e.setProperty('--gy', (50 - p.v[1] * 50).toFixed(1) + '%');
+    });
+  }
+  function inclinar(dt) {
+    if (demo.ent <= 0) return;
+    moverPecas(dt);
+    icones.forEach(function (ic, i) {
+      const t = assenta(demo.ent * 1.5 - i * .12), meio = (i - 1.5) / 1.5, g = giros[i];
+      g[0] += ((rato.x - meio * .42) * 7 - g[0]) * .12; g[1] += ((rato.y + .1) * 6 - g[1]) * .12;
+      ic.style.transform = 'translateZ(' + ((1 - t) * -900).toFixed(1) + 'px) rotateY(' + (g[0] - (1 - t) * meio * 60).toFixed(2) + 'deg) rotateX(' + g[1].toFixed(2) + 'deg)';
+    });
+  }
+
+  /* ---------- o celular ---------- */
+
+  let palco = null, subiuEm = 0, pousado = null, bateuEm = -1e9, caido = null;
+  function telaDo(Y, ry) {
+    if (Y < em('contagem', 1)) return ry < 160 ? 'sessao' : ry < 530 ? 'bloqueio' : 'foco';
+    if (Y < em('jornada', 1)) return Y < em('jornada', .51) ? 'sessao' : Y < em('jornada', .742) ? 'bloqueio' : 'foco';
+    return Y < em('pilares', .5) ? 'insights' : 'foco';
+  }
+  const v = function (n) { return ler(n, V); };
+  let V = 0;
+  function celular(agora) {
+    const forca = v('forca');
+    if (forca < .004 || !subiuEm) { palco.limpar(); return; }
+    const sobe = moyra((agora - subiuEm) / 1500), solto = v('solto'), onda = Math.sin(agora / 2600 * Math.PI), gira = Math.sin(agora / 3300 * Math.PI);
+    const noSuporte = V >= m.cola && V < em('demonstracao', .5), noFim = V > em('final', -.6), ry = v('ry');
+    let pos = [v('fx'), v('fy'), v('fz')], rx = v('rx');
+    if (noSuporte) { const g = 30 * v('enc'), e = encaixe(g); pos = [pos[0], e[0], e[1]]; rx = -g; }
+    const batida = (agora - bateuEm) / 1000, tremor = batida < .7 ? Math.exp(-batida * 7) * Math.sin(batida * 46) : 0;
+    const q = {
+      cam: v('vcam'), arf: v('varf') + rato.y * 1.5 * (1 - solto), gir: v('vgir') + rato.x * 3 * (1 - solto),
+      pivo: noFim ? m.fundo.pivo : m.mergulho.pivo, desl: [0, tremor * .008, 0],
+      chao: v('chao') + (batida < 1.4 ? Math.exp(-batida * 3.2) * 1.3 : 0), forca: forca, piso: noFim ? m.fundo.piso : PISO(), espelho: noFim ? .22 : v('sup') * .22,
+      fone: {
+        pos: [pos[0], pos[1] + onda * .014 * solto - (1 - sobe) * 2.4, pos[2]],
+        rx: rx + rato.y * -4 * solto - (1 - sobe) * 14, ry: ry + (gira * 5 + rato.x * 6) * solto - (1 - sobe) * 50, rz: v('rz'), tam: v('tam'),
+        a: telaDo(V, ry), lente: v('lente'), foco: v('foco'), abertura: v('abre'),
+      },
+      suporte: null,
+    };
+    const sup = v('sup');
+    if (!noFim && sup > .004) q.suporte = { pos: [m.mergulho.pivo[0], PISO() - (1 - sup) * .12, 0], giro: v('supg'), tam: T(), forca: sup };
+    const mer = v('mer');
+    if (mer > 0 && V < em('demonstracao', .5)) {
+      const g = m.mergulho, d = g.d0 * Math.pow(D1 / g.d0, mer), s = (g.d0 - d) / (g.d0 - D1);
+      q.desl = [g.ate[0] * s, g.ate[1] * s, g.ate[2] * s];
+      q.arf = v('varf'); q.gir = v('vgir');
+    }
+    m.vista = q;
+    palco.quadro(q);
+  }
+
+  /* ---------- o mundo ---------- */
+
+  let ligouEm = 0;
+  function luzes(agora) {
+    let a = formas[0][0], b = a, k = 0;
+    for (let i = 0; i < formas.length - 1; i++) if (V >= formas[i][1]) { a = formas[i][0]; b = formas[i + 1][0]; k = a === b ? 0 : limitar((V - formas[i][1]) / (formas[i + 1][1] - formas[i][1])); }
+    if (V >= formas[formas.length - 1][1]) { a = b = formas[formas.length - 1][0]; k = 0; }
+    if (k >= 1) { a = b; k = 0; }
+    const solto = a === 'mesa' && b === 'mesa' ? 0 : 1;
+    // Na hora de apontar a câmera, o mouse não mexe no código.
+    const quieto = m.temQr ? suave(m.baixar - m.vh * .6, m.baixar - m.vh * .2, V) * (1 - suave(m.iphone - m.vh * .8, m.iphone - m.vh * .4, V)) : 0;
+    const e = {
+      a: a, b: b, k: k, tempo: agora / 1000, tam: (m.pe ? 1.18 : 1) * (1 + .34 * quieto), ligado: ligouEm ? limitar((agora - ligouEm) / 1900) : 0,
+      arco: v('arco'), barra: v('barra'), brilho: v('brilho'), giro: v('giro'), glow: v('glow'), espelho: v('espelho'), piso: a === 'barras' || b === 'barras' ? 0 : -.80,
+      arf: v('arf') + rato.y * 2 * solto * (1 - quieto), gir: v('gir') + rato.x * 3 * solto * (1 - quieto), alvo: [v('ax'), v('ay'), v('az')], desv: [v('dx'), v('dy'), v('dz')], dist: v('f'), f: v('f'),
+      rato: [rato.x * m.asp, rato.y, rato.f * (1 - quieto), 0],
+      ambar: [v('ambX'), v('ambY'), v('ambR'), v('ambI') * .30 * limitar((agora - ligouEm) / 2500)], prata: [v('praX'), v('praY'), v('praR'), v('praI') * .2],
+    };
+    if (m.vista && a === 'mesa' && b === 'mesa' && v('forca') > .004) { const q = m.vista; e.arf = q.arf; e.gir = q.gir; e.desv = [e.desv[0] + q.desl[0], e.desv[1] + q.desl[1], e.desv[2] + q.desl[2]]; }
+    mundo.quadro(e);
+  }
+
+  /* ---------- acontecimentos: o pouso, a queda e um anel por segundo ---------- */
+
+  function pancadas(agora, segundo) {
+    const p = V >= m.pouso, c = V >= m.queda, t = agora / 1000;
+    if (pousado !== null && p && !pousado && V < em('contagem', .8)) { bateuEm = agora; mundo.onda(0, .15, t, 1.25); }
+    if (caido !== null && c && !caido) { bateuEm = agora; mundo.onda(0, 0, t, 1.5); mundo.onda(0, 0, t + .22, .7); }
+    pousado = p; caido = c;
+    if (segundo !== ultimo) { ultimo = segundo; if (p && V < em('contagem', .9) && agora - bateuEm > 900) mundo.onda(0, .15, t, .55); }
+  }
+  let ultimo = -1;
+
+  /* ---------- números que rolam junto com o arco ---------- */
+
+  const tarefas = todos('.tarefas li').map(function (li) { const b = li.querySelector('.minutos b'); return b && { b: b, fim: +b.textContent, bat: batidas.find(function (x) { return x.el === li; }) }; }).filter(Boolean);
+  function minutos() {
+    const agora = Math.round(v('arco') * 60);
+    tarefas.forEach(function (t) { const n = String(t.bat.vivo || t.bat.ent > 0 ? agora : t.fim); if (t.b.textContent !== n) t.b.textContent = n; });
+  }
+
+  /* ---------- um laço só ---------- */
+
+  let Yv = 0, antes = 0, yAntes = 0, lento = 0, parou = false, comecou = 0;
+  const toque = matchMedia('(pointer: coarse)').matches, topo = $('topo'), relogio = $('relogio');
+  const moyra = function (x) { x = limitar(x); return x < .5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2; };
+  function quadro(agora) {
+    if (parou) return;
+    requestAnimationFrame(quadro);
+    const bruto = agora - antes, dt = Math.min(.05, bruto / 1000 || .016); antes = agora;
+    const y = Math.max(0, Math.min(scrollY, m.fim));
+    // Mola amortecida: a rolagem manda no destino, a câmera chega com peso, sem passar do ponto.
+    if (Math.abs(y - V) > m.vh * 2.6) { V = y; Yv = 0; raiz.classList.add('corte'); requestAnimationFrame(function () { requestAnimationFrame(function () { raiz.classList.remove('corte'); }); }); }
+    else {
+      const w = toque ? 19 : 11, falta = V - y, imp = (Yv + w * falta) * dt, ex = Math.exp(-w * dt);
+      Yv = (Yv - w * imp) * ex; V = y + (falta + imp) * ex;
+      if (Math.abs(V - y) < .04 && Math.abs(Yv) < .5) { V = y; Yv = 0; }
+    }
+    rato.x += (rato.ax - rato.x) * (1 - Math.exp(-dt * 5)); rato.y += (rato.ay - rato.y) * (1 - Math.exp(-dt * 5));
+    rato.f += ((agora < rato.ate ? 1 : 0) - rato.f) * (1 - Math.exp(-dt * (agora < rato.ate ? 8 : 2)));
+
+    // Um relógio só para a parede, o aparelho e o mostrador fixo.
+    const u = limitar(V / m.queda), gasto = comecou ? Math.max(0, agora - comecou) / 1000 : 0;
+    const resta = Math.max(0, Math.ceil(Math.max(0, 2700 - gasto) * (1 - u * u) - .001));
+    const t = String(Math.floor(resta / 60)).padStart(2, '0') + String(resta % 60).padStart(2, '0');
+
+    textos(V); minutos(); inclinar(dt); pintarCortina(agora, dt);
+    parede2D(agora, V, t); mundo.animar(dt);
+    pancadas(agora, Math.floor(gasto));
+    if (palco) { palco.numeros(resta); celular(agora); }
+    luzes(agora);
+    mostrar(resta);
+    const andou = y > m.vh * .5;
+    raiz.classList.toggle('andou', andou);
+    raiz.classList.toggle('rente', m.pe && V > em('jornada', .15) && V < em('jornada', .995));
+    relogio.classList.toggle('visivel', V > em('inicio', .8) && V < em('final', 1) + 24 && !(V > m.perg - m.vh * .5 && V < em('cruzar', .05)) && !(V > em('cruzar', 1) + m.vh * .3 && V < em('final', -.5)));
+    if (Math.abs(y - yAntes) > 6) { topo.classList.toggle('some', y > yAntes && andou && !menuAberto()); yAntes = y; }
+
+    // Aparelho fraco: menos pixels, nunca menos cenas.
+    if (bruto < 200 && comecou && agora - comecou > 2500) { lento = lento * .96 + bruto * .04; if (lento > 25 && qualidade > .55) { qualidade *= .8; lento = 16; mundo.medir(qualidade); if (palco) palco.medir(qualidade); } }
+  }
+
+  /* ---------- viagens: links internos não atravessam o filme, cortam até a cena ---------- */
+
+  const CHEGADA = { inicio: 0, escolha: .45, contagem: .62, demonstracao: .68, preco: .27, cenarios: .2, jornada: .16, numeros: .28, pilares: .30, final: .8 };
+  const destino = function (el) { const c = cena(el.id); return c && c.id in CHEGADA ? em(c.id, CHEGADA[c.id]) : topoDe(el) - 0; };
+  function viajar(el, suaveAte) {
+    const y = destino(el), perto = Math.abs(y - scrollY) < m.vh * (suaveAte || 2.2);
+    if (perto) { scrollTo({ top: y, behavior: 'smooth' }); return; }
+    raiz.classList.add('viajando');
+    setTimeout(function () { scrollTo({ top: y, behavior: 'instant' }); V = Math.max(0, scrollY); Yv = 0; yAntes = V; requestAnimationFrame(function () { raiz.classList.remove('viajando'); }); }, 230);
+  }
+  document.addEventListener('click', function (e) {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const el = $(a.hash.slice(1));
+    if (!el) return;
+    e.preventDefault();
+    history.pushState(null, '', a.hash);
+    viajar(el);
+    if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
+    el.focus({ preventScroll: true });
+  });
+  addEventListener('popstate', function () { const el = location.hash.length > 1 ? $(location.hash.slice(1)) : $('inicio'); if (el) viajar(el); });
+  // Tab chega a um botão de outra cena: a câmera vai até ele.
+  document.addEventListener('focusin', function (e) {
+    const b = batidas.find(function (x) { return x.el.contains(e.target); });
+    if (!b || !e.target.matches(':focus-visible')) return;
+    const p = (scrollY - b.c.y) / b.c.r, n = b.n;
+    if (p >= n[1] && p <= n[2]) return;
+    scrollTo({ top: b.c.y + b.c.r * (n[0] < 0 ? 0 : n[2] > 1 ? .7 : (n[1] + n[2]) / 2), behavior: 'instant' });
+  });
+
+  const olho = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.classList.toggle('visto', e.isIntersecting || e.boundingClientRect.top < 0); }); }, { rootMargin: '0px 0px -12% 0px' });
+  todos('[data-olho]').forEach(function (el) { olho.observe(el); });
+
+  /* ---------- começo ---------- */
+
+  function desistir() {
+    parou = true;
+    raiz.classList.remove('mov', 'entrou', 'andou');
+    batidas.forEach(function (b) { b.el.style.cssText = ''; b.partes.forEach(function (f) { f.style.cssText = ''; }); });
+    icones.forEach(function (i) { i.style.transform = ''; i.querySelector('.peca').style.cssText = '--halo:' + i.querySelector('.peca').style.getPropertyValue('--halo'); });
+    credos.forEach(function (li) { li.style.transform = ''; [...li.children].forEach(function (f) { f.style.cssText = ''; }); });
+    tarefas.forEach(function (t) { t.b.textContent = t.fim; });
+    falas.forEach(function (s) { s.remove(); });
+    fechar = function () { cortina.classList.add('dita'); }; abrirDeNovo = function () { cortina.classList.remove('dita'); };
+  }
+  function trazer(src) {
+    return new Promise(function (ok, nao) {
+      const s = document.createElement('script');
+      s.src = src; s.onload = ok; s.onerror = nao;
+      document.head.append(s);
+    });
+  }
+  function trazerFone() {
+    // A fonte do cronômetro do app, só com os caracteres que ele usa.
+    const letra = new Promise(function (ok) {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400&display=swap&text=' + encodeURIComponent('0123456789smdefocpau \u00b7');
+      l.onload = function () { Promise.all([document.fonts.load('300 100px Outfit', '0'), document.fonts.load('400 26px Outfit', '0')]).then(ok, ok); };
+      l.onerror = ok;
+      setTimeout(ok, 2500);
+      document.head.append(l);
+    });
+    Promise.all([trazer('assets/palco.js'), trazer('assets/aparelho.js'), letra])
+      .then(function () { return window.criarPalco($('aparelho'), window.APARELHO, m.pe && Math.min(m.l, m.vh) < 700); })
+      .then(function (p) { if (!p) throw 0; palco = p; palco.medir(qualidade); aquecer(); subiuEm = performance.now(); })
+      .catch(desistir);   // sem o aparelho não há filme: fica a página parada, inteira
+  }
+  // Desenha uma vez, sem mostrar, o que só aparece lá embaixo: a placa de vídeo prepara tudo agora, e não no meio da rolagem.
+  function aquecer() {
+    const base = { cam: CAM, arf: 14, gir: 10, pivo: m.mergulho.pivo, desl: [0, 0, 0], chao: .5, forca: 1, piso: PISO(), espelho: .22 };
+    [['sessao', 0, 0, 1], ['bloqueio', 0, 0, 1], ['foco', 3, 2, 0], ['insights', 0, 0, 0]].forEach(function (k) {
+      palco.quadro(Object.assign({}, base, {
+        fone: { pos: [0, 0, 0], rx: -20, ry: 20, rz: 0, tam: .7, a: k[0], lente: k[1], foco: k[2], abertura: k[2] },
+        suporte: k[3] ? { pos: [m.mergulho.pivo[0], PISO(), 0], giro: 0, tam: T(), forca: 1 } : null,
+      }));
+    });
+    palco.limpar();
+    todos('.icone img').forEach(function (i) { if (i.decode) i.decode().catch(function () {}); });
+  }
+  function ligar() {
+    if (ligouEm) return;
+    ligouEm = performance.now(); comecou = ligouEm + 2300;   // a parede acende em 45:00 e só então a sessão corre
+    mostrando = '';
+    raiz.classList.add('entrou');
+  }
+
+  medir(); sortearAvisos();
+  const el0 = location.hash.length > 1 && $(location.hash.slice(1));
+  if (el0) { scrollTo({ top: destino(el0), behavior: 'instant' }); V = scrollY; }
+  requestAnimationFrame(quadro);
+  let largAntes = 0;
+  const remedir = function () { if (parou) return; const l = innerWidth + 'x' + cenas[0].preso.offsetHeight + 'x' + raiz.scrollHeight; if (l === largAntes) return; largAntes = l; medir(); sortearAvisos(); };
+  addEventListener('resize', remedir);
+  addEventListener('load', remedir);
+  new ResizeObserver(remedir).observe($('pagina'));
+  let mexeu = false;
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (t) { addEventListener(t, function () { mexeu = true; }, { once: true, passive: true }); });
+  // As letras chegam sem segurar a página: se demorarem, a parede acende com a reserva e troca depois.
+  const folha = $('letras');
+  const letras = new Promise(function (ok) { if (folha.media !== 'print') return ok(); folha.addEventListener('load', ok); folha.addEventListener('error', ok); })
+    .then(function () { return Promise.all([document.fonts.load('800 100px "Plus Jakarta Sans"', '0'), document.fonts.load('500 16px "Plus Jakarta Sans"', 'a')]); }).catch(function () {});
+  letras.then(ligar);
+  setTimeout(ligar, 700);
+  letras.then(function () {
+    mostrando = ''; remedir();
+    if (el0 && !mexeu) { scrollTo({ top: destino(el0), behavior: 'instant' }); V = scrollY; }
+  });
+  // O aparelho pesa mais que o resto da página: vem depois do primeiro desenho.
+  requestAnimationFrame(function () { setTimeout(trazerFone, 60); });
+})();
 </script>
 
 </body>
