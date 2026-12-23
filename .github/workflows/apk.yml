@@ -8,6 +8,11 @@ on:
       - 'apps/mobile/**'
       - '.github/workflows/apk.yml'
   workflow_dispatch:
+    inputs:
+      retry_prerelease:
+        description: 'Tag de pré-release a recompilar (vazio gera o candidato de produção)'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -15,11 +20,23 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    env:
+      TEST_APK: ${{ github.event.release.prerelease || (github.event_name == 'workflow_dispatch' && inputs.retry_prerelease != '') }}
     defaults:
       run:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.retry_prerelease && format('refs/tags/{0}', inputs.retry_prerelease) || github.sha }}
+          persist-credentials: false
+      - if: inputs.retry_prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.retry_prerelease }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view "$TAG" --json isPrerelease --jq .isPrerelease)" = true
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -32,14 +49,14 @@ jobs:
       - run: npm ci
       - run: npm run typecheck && npm run lint && npm test
       - run: npx expo prebuild --platform android --no-install
-      - if: github.event_name != 'release'
+      - if: github.event_name != 'release' && !inputs.retry_prerelease
         run: cd android && ./gradlew :app:assembleDebug --no-daemon
-      - if: github.event_name == 'release'
+      - if: github.event_name == 'release' || inputs.retry_prerelease
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || inputs.retry_prerelease }}
         run: test "$TAG" = "v$(node -p 'require("./app.json").expo.version')"
       - name: APK de teste compatível com a v1.3.0
-        if: github.event_name == 'release' && github.event.release.prerelease
+        if: env.TEST_APK == 'true'
         env:
           STAYON_STORE_PASSWORD: android
           STAYON_KEY_ALIAS: androiddebugkey
@@ -47,13 +64,16 @@ jobs:
         run: |
           set -euo pipefail
           export STAYON_KEYSTORE="$PWD/android/app/debug.keystore"
+          expected=fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c
+          keytool -exportcert -keystore "$STAYON_KEYSTORE" -alias "$STAYON_KEY_ALIAS" -storepass:env STAYON_STORE_PASSWORD -file test.der
+          echo "$expected  test.der" | sha256sum --check -
           (cd android && ./gradlew :app:assembleRelease --no-daemon)
           cp android/app/build/outputs/apk/release/app-release.apk StayOn.apk
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
-          "$signer" verify --print-certs StayOn.apk > cert.txt
-          grep -Fxi "Signer #1 certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c" cert.txt
+          "$signer" verify --print-certs StayOn.apk | tee cert.txt
+          grep -Fi "$expected" cert.txt
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'release' && github.event.release.prerelease
+        if: env.TEST_APK == 'true'
         with:
           name: StayOn-teste
           path: apps/mobile/StayOn.apk
@@ -61,7 +81,7 @@ jobs:
 
   candidate:
     needs: verify
-    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'release' && !github.event.release.prerelease)
+    if: (github.event_name == 'workflow_dispatch' && !inputs.retry_prerelease && github.ref == 'refs/heads/main') || (github.event_name == 'release' && !github.event.release.prerelease)
     environment: android-release
     runs-on: ubuntu-latest
     defaults:
@@ -99,7 +119,8 @@ jobs:
           signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           "$signer" verify --print-certs StayOn.apk > cert.txt
           if grep -qi 'Android Debug' cert.txt; then exit 1; fi
-          grep -Fxi "Signer #1 certificate SHA-256 digest: $EXPECTED" cert.txt
+          [[ "$EXPECTED" =~ ^[[:xdigit:]]{64}$ ]]
+          grep -Ei "^Signer #1 .*certificate SHA-256 digest: $EXPECTED$" cert.txt
           jarsigner -verify StayOn.aab
           keytool -printcert -jarfile StayOn.aab | tr -d ':[:blank:]' | grep -Fixi "SHA256$EXPECTED"
           sha256sum StayOn.apk StayOn.aab > SHA256SUMS
@@ -114,17 +135,17 @@ jobs:
   publish:
     needs: [verify, candidate]
     if: >-
-      always() && github.event_name == 'release' && needs.verify.result == 'success' &&
-      (github.event.release.prerelease || needs.candidate.result == 'success')
+      always() && (github.event_name == 'release' || inputs.retry_prerelease) && needs.verify.result == 'success' &&
+      (github.event.release.prerelease || inputs.retry_prerelease || needs.candidate.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ github.event.release.prerelease && 'StayOn-teste' || 'StayOn-candidato' }}
+          name: ${{ (github.event.release.prerelease || inputs.retry_prerelease) && 'StayOn-teste' || 'StayOn-candidato' }}
       - name: Anexar APK à versão publicada
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ github.event.release.tag_name || inputs.retry_prerelease }}
         run: gh release upload "$TAG" StayOn.apk --repo "$GITHUB_REPOSITORY" --clobber
