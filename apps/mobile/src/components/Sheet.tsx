@@ -11,12 +11,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, radius, spacing } from '@/theme';
 
+import { Ambient } from './Ambient';
 import { AppText } from './AppText';
 import { IconButton } from './IconButton';
 
 type SheetProps = {
   visible: boolean;
   title: string;
+  /** Informação curta ao lado do título, ex.: "2 de 6". */
+  detail?: string | undefined;
   onClose: () => void;
   /** Ações fixas no rodapé, fora da área rolável. */
   footer?: React.ReactNode;
@@ -27,7 +30,7 @@ type SheetProps = {
  * Painel que sobe pela base da tela, usado nos formulários de criação e edição.
  * Fecha ao tocar no fundo escurecido ou no X.
  */
-export function Sheet({ visible, title, onClose, footer, children }: SheetProps) {
+export function Sheet({ visible, title, detail, onClose, footer, children }: SheetProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -46,11 +49,22 @@ export function Sheet({ visible, title, onClose, footer, children }: SheetProps)
           style={styles.panelWrapper}
         >
           <View style={[styles.panel, { paddingBottom: insets.bottom + spacing.section }]}>
+            {/* A mesma luz e o mesmo véu dos cartões, sobre um fundo que cobre a tela. */}
+            <Ambient strength={0.9} />
+            <View style={styles.veil} pointerEvents="none" />
+
             <View style={styles.grabber} />
 
             <View style={styles.header}>
-              <AppText variant="title">{title}</AppText>
-              <IconButton name="close" size={22} onPress={onClose} accessibilityLabel="Fechar" />
+              <View style={styles.titleRow}>
+                <AppText variant="title">{title}</AppText>
+                {detail === undefined ? null : (
+                  <AppText variant="supporting" color="textMuted">
+                    {detail}
+                  </AppText>
+                )}
+              </View>
+              <IconButton name="close" variant="soft" size={18} onPress={onClose} accessibilityLabel="Fechar" />
             </View>
 
             <ScrollView
@@ -88,10 +102,18 @@ const styles = StyleSheet.create({
   panel: {
     paddingHorizontal: spacing.screen,
     paddingTop: spacing.xl,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderTopWidth: 1,
-    borderColor: colors.border,
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    borderTopLeftRadius: 34,
+    borderTopRightRadius: 34,
+    overflow: 'hidden',
+    // Sem encolher, um formulário longo empurra o título para fora da tela.
+    flexShrink: 1,
+    backgroundColor: colors.background,
+  },
+  veil: {
+    ...StyleSheet.absoluteFillObject,
     backgroundColor: colors.surface,
   },
   grabber: {
@@ -107,6 +129,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: spacing.section,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: spacing.lg,
+    flexShrink: 1,
   },
   body: {
     // Precisa poder encolher: dentro do maxHeight do painel, um ScrollView que

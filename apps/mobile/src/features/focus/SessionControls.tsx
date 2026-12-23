@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components';
+import { AmberGlass, AppText } from '@/components';
+import { EXTENSION_MINUTES } from '@/domain/focusSession';
 import { Icon, type IconName } from '@/icons';
 import { colors, motion, radius, spacing } from '@/theme';
 
@@ -8,101 +9,109 @@ type SessionControlsProps = {
   running: boolean;
   onToggleRunning: () => void;
   onExtend: () => void;
-  onFinish: () => void;
 };
 
 /**
- * Pausar, encerrar e estender — a barra de controles da sessão.
+ * Pausar e estender, ao alcance do polegar.
  *
  * Com o tempo correndo nada aqui é âmbar: o melhor a fazer é seguir focado.
  * Pausada, a sessão chama a pessoa de volta pelo botão de retomar.
  */
-export function SessionControls({
-  running,
-  onToggleRunning,
-  onExtend,
-  onFinish,
-}: SessionControlsProps) {
+export function SessionControls({ running, onToggleRunning, onExtend }: SessionControlsProps) {
   return (
     <View style={styles.row}>
-      <RoundButton
+      <PillButton
+        icon={running ? 'pause' : 'play'}
+        label={running ? 'Pausar' : 'Retomar'}
+        accessibilityLabel={running ? 'Pausar sessão' : 'Retomar sessão'}
         highlighted={!running}
-        name={running ? 'pause' : 'play'}
-        label={running ? 'Pausar sessão' : 'Retomar sessão'}
         onPress={onToggleRunning}
       />
-
-      <Button
-        label="Encerrar antes"
-        variant="secondary"
-        onPress={onFinish}
-        style={styles.finish}
-        trailing={<Icon name="stop" size={15} strokeWidth={1.8} color={colors.text} />}
+      <PillButton
+        icon="timerPlus"
+        label={`${EXTENSION_MINUTES} min`}
+        accessibilityLabel={`Estender a sessão em ${EXTENSION_MINUTES} min`}
+        onPress={onExtend}
       />
-
-      <RoundButton name="timerPlus" label="Estender a sessão" onPress={onExtend} />
     </View>
   );
 }
 
-function RoundButton({
-  name,
-  label,
-  highlighted = false,
-  onPress,
-}: {
-  name: IconName;
+type PillButtonProps = {
+  icon?: IconName;
   label: string;
+  /** Precisa conter o texto visível, para o controle por voz encontrá-lo. */
+  accessibilityLabel: string;
   highlighted?: boolean;
+  /** Versão baixa, para o topo da tela. */
+  compact?: boolean;
   onPress: () => void;
-}) {
+};
+
+/** Pílula translúcida com ícone e texto, usada em toda a sessão. */
+export function PillButton({
+  icon,
+  label,
+  accessibilityLabel,
+  highlighted = false,
+  compact = false,
+  onPress,
+}: PillButtonProps) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [
-        styles.round,
-        highlighted && styles.roundHighlighted,
+        styles.pill,
+        compact && styles.compact,
+        highlighted && styles.highlighted,
         pressed && styles.pressed,
       ]}
     >
-      <Icon
-        name={name}
-        size={20}
-        strokeWidth={1.7}
-        color={highlighted ? colors.onLight : colors.textMuted}
-      />
+      {highlighted ? <AmberGlass radius={compact ? 22 : 28} /> : null}
+      {icon ? (
+        <Icon
+          name={icon}
+          size={18}
+          strokeWidth={1.7}
+          color={colors.text}
+        />
+      ) : null}
+      <AppText
+        variant={compact ? 'captionMedium' : 'bodyStrong'}
+      >
+        {label}
+      </AppText>
     </Pressable>
   );
 }
 
-const ROUND_SIZE = 52;
-
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
-    // Em 320 px, um vão maior quebra "Encerrar antes" em duas linhas.
-    gap: spacing.md,
+    justifyContent: 'center',
+    gap: spacing.lg,
   },
-  round: {
-    width: ROUND_SIZE,
-    height: ROUND_SIZE,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+  pill: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.md,
+    height: 56,
+    paddingHorizontal: 26,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceRaised,
   },
-  roundHighlighted: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accent,
+  compact: {
+    height: 44,
+    paddingHorizontal: 15,
   },
-  finish: {
-    flex: 1,
+  highlighted: {
+    backgroundColor: colors.transparent,
   },
   pressed: {
     opacity: motion.pressedOpacity,
+    transform: [{ scale: motion.pressedScale }],
   },
 });

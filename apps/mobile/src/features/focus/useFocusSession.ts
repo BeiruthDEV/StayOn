@@ -49,7 +49,7 @@ export function FocusProvider({ children }: { children: React.ReactNode }) {
 
 function useTimer(): FocusSession {
   const { sessions, record } = useSessions();
-  const { setStatus } = useBlocks();
+  const { complete } = useBlocks();
   const { showToast } = useToast();
   const { startBlocking, stopBlocking } = useBlockedApps();
   const closing = useRef<string | undefined>(undefined);
@@ -71,14 +71,14 @@ function useTimer(): FocusSession {
     const result = recorded ?? sessionResult(state, Date.now());
     if (result) {
       record(result);
-      if (result.outcome === 'completed' && state.blockId) setStatus(state.blockId, 'done');
+      if (result.outcome === 'completed' && state.blockId) complete(state.blockId);
       const label = result.outcome === 'completed' ? 'Foco concluído' : 'Sessão interrompida';
       showToast(label + ' · ' + durationLabel(result.seconds));
     } else {
       showToast('Sessão cancelada');
     }
     setState(IDLE);
-  }, [state, recorded, record, setStatus, showToast, setState]);
+  }, [state, recorded, record, complete, showToast, setState]);
 
   useEffect(() => {
     if (finished || recorded) stop();

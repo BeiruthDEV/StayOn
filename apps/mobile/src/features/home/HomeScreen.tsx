@@ -1,153 +1,187 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, Button, EmptyState, IconButton, Screen } from '@/components';
-import { useFocusSession } from '@/features/focus/useFocusSession';
-import { useClock } from '@/hooks/useClock';
-import { greeting, longDateLabel } from '@/domain/clock';
-import { computeDayProgress } from '@/domain/dayProgress';
-import { formatDateLabel } from '@/domain/event';
-import { habitsForToday } from '@/domain/habit';
-import { firstName } from '@/domain/preferences';
-import { sessionsOn, totalFocusSeconds } from '@/domain/session';
-import { nextBlock } from '@/domain/timeBlock';
+import { AppText, Button, HeroTitle, IconButton, Screen } from '@/components';
+import { longDateLabel } from '@/domain/clock';
+import { buildDayFlow, type DayItem } from '@/domain/dayFlow';
+import { availableTags } from '@/domain/preferences';
 import type { Task } from '@/domain/task';
+import { useFocusSession } from '@/features/focus/useFocusSession';
 import { TaskSheet } from '@/features/tasks';
-import { useBlocks, useEvents, useHabits, usePreferences, useSessions, useTasks } from '@/state';
+import { useClock } from '@/hooks/useClock';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { useBlocks, useHabits, usePreferences, useTasks, useToast } from '@/state';
+import { spacing } from '@/theme';
 
-import { DayProgressBar } from './DayProgressBar';
-import { FocusSummary } from './FocusSummary';
-import { NextActionCard } from './NextActionCard';
-import { PriorityList } from './PriorityList';
-import { TodayHabitsList } from './TodayHabitsList';
-import { UpcomingEventRow } from './UpcomingEventRow';
+import { DaySheet } from './DaySheet';
+import { EmptyDay } from './EmptyDay';
+import { NextItems } from './NextItems';
+import { NowItem } from './NowItem';
+import { PullHandle } from './PullHandle';
+import { Rise } from './Rise';
 import { useHomeActions } from './useHomeActions';
 
-/** Tela inicial: próxima ação, progresso do dia, prioridades, hábitos e foco. */
+/**
+ * Tela inicial: responde "o que eu faço agora?". O dia corre como uma letra de
+ * música — o feito em cima, o agora em destaque, o resto embaixo. Quanto tempo
+ * dedicar é assunto da tela Foco.
+ */
 export function HomeScreen() {
-  const { tasks, archived } = useTasks();
+  const { tasks, add } = useTasks();
   const { habits } = useHabits();
   const { blocks } = useBlocks();
-  const { events } = useEvents();
-  const { sessions } = useSessions();
   const { preferences } = usePreferences();
+  const { showToast } = useToast();
   const actions = useHomeActions();
   const session = useFocusSession();
+  const reducedMotion = useReducedMotion();
+  const { today, time } = useClock();
 
-  const [showArchive, setShowArchive] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [picked, setPicked] = useState<string | undefined>(undefined);
+  const [finished, setFinished] = useState<readonly string[]>([]);
+  const [dayOpen, setDayOpen] = useState(false);
+  const [taskOpen, setTaskOpen] = useState(false);
   const [editing, setEditing] = useState<Task | undefined>(undefined);
 
-  const { today, time } = useClock();
-  const progress = useMemo(() => computeDayProgress(tasks, habits), [tasks, habits]);
-  const todayHabits = useMemo(() => habitsForToday(habits), [habits]);
-  const action = useMemo(() => nextBlock(blocks, time, today), [blocks, time, today]);
-  const upcoming = events.find((event) => event.date >= today);
-
-  const focusToday = useMemo(
-    () => sessionsOn(sessions, today),
-    [sessions, today],
+  const { done, now, next } = useMemo(
+    () => buildDayFlow({ tasks, habits, blocks, time, picked, finished }),
+    [tasks, habits, blocks, time, picked, finished],
   );
 
-  const openNewTask = () => {
-    setEditing(undefined);
-    setSheetOpen(true);
+  const inSession = session.status !== 'idle';
+  const current = inSession ? 'session' : (now?.key ?? 'end');
+  // Só sobe quando a linha de cima é a que acabou de ser concluída aqui.
+  const last = done.at(-1);
+  const advanced = last !== undefined && last.key === finished.at(-1);
+  const still = reducedMotion || !advanced;
+
+  const complete = (item: DayItem) => {
+    setFinished((keys) => [...keys.filter((key) => key !== item.key), item.key]);
+    setPicked(undefined);
+    actions.complete(item);
   };
 
-  const openEditTask = (task: Task) => {
+  const openTask = (task?: Task) => {
     setEditing(task);
-    setSheetOpen(true);
+    setTaskOpen(true);
   };
 
-  const name = firstName(preferences);
+  const waiting = inSession && now ? [now, ...next] : next;
 
   return (
     <View style={styles.root}>
-      <Screen bottomInset={SCROLL_BOTTOM_INSET}>
-        <AppText variant="overline" color="textDim">
-          {longDateLabel(today)}
-        </AppText>
-        <AppText variant="display" style={styles.greeting}>
-          {name === '' ? `${greeting()}.` : `${greeting()}, ${name}.`}
-        </AppText>
-
-        {session.status !== 'idle' ? (
-          <Button label={session.status === 'paused' ? 'Voltar à sessão pausada' : 'Ver sessão em andamento'}
-            onPress={actions.goToFocus} />
-        ) : action ? (
-          <NextActionCard action={action} onStartFocus={actions.goToFocus} />
-        ) : (
-          <EmptyState
-            icon="planner"
-            title="Nada planejado agora"
-            description="Escolha um tempo para focar ou crie o primeiro bloco do dia."
-            action={<Button label="Preparar sessão" onPress={actions.goToFocus} />}
+      <Screen glow={0.9} contentStyle={styles.content}>
+        <View style={styles.header}>
+          <AppText variant="supporting" color="textMuted">
+            {longDateLabel(today)}
+          </AppText>
+          <IconButton
+            name="plus"
+            variant="soft"
+            onPress={() => openTask()}
+            accessibilityLabel="Nova tarefa"
           />
-        )}
+        </View>
 
-        {progress.total > 0 ? <DayProgressBar progress={progress} /> : null}
-
-        <PriorityList
-          tasks={tasks}
-          onToggleTask={actions.completeTask}
-          onEditTask={openEditTask}
-        />
-
-        {archived.length > 0 && (
-          <Button
-            label={showArchive ? 'Ocultar anteriores' : 'Ver tarefas anteriores (' + archived.length + ')'}
-            variant="ghost"
-            onPress={() => setShowArchive(!showArchive)}
-          />
-        )}
-        {showArchive && archived.map((task) => (
-          <Button key={task.id} variant="ghost" label={(task.completedOn ? formatDateLabel(task.completedOn) : 'Sem data') + ' · ' + task.title}
-            onPress={() => openEditTask(task)} />
+        {done.slice(-2).map((item) => (
+          <Rise key={item.key} from={56} scale={1.7} still={still || item !== last}>
+            <AppText variant="queueDone" color="textFaint" numberOfLines={1} style={styles.done}>
+              {item.title}
+            </AppText>
+          </Rise>
         ))}
 
-        <TodayHabitsList
-          habits={todayHabits}
-          onToggleHabit={actions.completeHabit}
-          onSeeAll={actions.goToHabits}
-        />
+        <Rise key={current} from={110} scale={0.6} still={still} style={styles.now}>
+          {inSession ? (
+            <>
+              <HeroTitle>{session.label === '' ? 'Sessão livre' : session.label}</HeroTitle>
+              <AppText color="textMuted" style={styles.detail}>
+                {session.status === 'paused' ? 'Sessão pausada' : 'Você está em foco'}
+              </AppText>
+              <Button
+                label={session.status === 'paused' ? 'Voltar à sessão pausada' : 'Ver sessão em andamento'}
+                onPress={actions.goToFocus}
+                style={styles.action}
+              />
+            </>
+          ) : now ? (
+            <NowItem item={now} onComplete={() => complete(now)} onFocus={() => actions.focusOn(now)} />
+          ) : done.length > 0 ? (
+            <>
+              <HeroTitle>Tudo feito por hoje.</HeroTitle>
+              <AppText color="textMuted" style={styles.detail}>
+                {done.length === 1 ? 'Uma coisa concluída.' : `${done.length} coisas concluídas.`}
+              </AppText>
+              <Button
+                label="Adicionar mais uma"
+                variant="secondary"
+                onPress={() => openTask()}
+                style={styles.action}
+              />
+            </>
+          ) : (
+            <EmptyDay
+              onAdd={(title) => {
+                add(title, availableTags(preferences)[0] ?? '');
+                showToast('Tarefa criada');
+              }}
+              onCreateHabit={actions.goToHabits}
+            />
+          )}
+        </Rise>
 
-        {upcoming ? <UpcomingEventRow event={upcoming} onPress={actions.goToDates} /> : null}
+        <Rise key={`next:${current}`} from={52} still={still} style={styles.next}>
+          <NextItems
+            items={waiting}
+            onPick={(item) => setPicked(item.key)}
+            onSeeAll={() => setDayOpen(true)}
+          />
+        </Rise>
 
-        <FocusSummary
-          sessions={focusToday.length}
-          seconds={totalFocusSeconds(focusToday)}
-          onSeeInsights={actions.goToInsights}
-        />
+        <PullHandle onOpen={() => setDayOpen(true)} />
       </Screen>
 
-      <IconButton
-        name="plus"
-        variant="raised"
-        size={24}
-        onPress={openNewTask}
-        accessibilityLabel="Nova tarefa"
-        style={styles.fab}
+      <DaySheet
+        visible={dayOpen}
+        today={today}
+        actions={actions}
+        onClose={() => setDayOpen(false)}
+        onNewTask={() => openTask()}
+        onEditTask={openTask}
       />
-
-      <TaskSheet visible={sheetOpen} task={editing} onClose={() => setSheetOpen(false)} />
+      <TaskSheet visible={taskOpen} task={editing} onClose={() => setTaskOpen(false)} />
     </View>
   );
 }
-
-/** Espaço no fim do scroll para o conteúdo não ficar sob o botão flutuante. */
-const SCROLL_BOTTOM_INSET = 96;
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
-  greeting: {
-    marginTop: 6,
-    marginBottom: 24,
+  content: {
+    flexGrow: 1,
   },
-  fab: {
-    position: 'absolute',
-    right: 20,
-    bottom: 20,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xxl,
+  },
+  done: {
+    textDecorationLine: 'line-through',
+    marginBottom: spacing.md,
+  },
+  now: {
+    marginTop: spacing.xxl,
+  },
+  detail: {
+    marginTop: spacing.lg,
+  },
+  action: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.screen,
+  },
+  next: {
+    marginTop: spacing.section,
   },
 });

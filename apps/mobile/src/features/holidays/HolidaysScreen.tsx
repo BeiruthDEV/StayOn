@@ -7,6 +7,7 @@ import {
   Button,
   EmptyState,
   IconButton,
+  listCardRow,
   ListRow,
   Screen,
   ScreenHeader,
@@ -124,12 +125,13 @@ export function HolidaysScreen() {
             description={`A API não retornou feriados para ${year}.`}
           />
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
           <ListRow
             title={item.name}
             subtitle={`${item.weekday}, ${formatDay(item.date)}`}
             muted={item.date < today}
             onPress={() => openDetail(item)}
+            style={listCardRow(index, data.data.length)}
             trailing={
               <AppText variant="tag" color="textDim">
                 {distanceLabel(today, item.date)}

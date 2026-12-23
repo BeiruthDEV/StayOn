@@ -15,6 +15,8 @@ declare class StayOnBlockerModule extends NativeModule {
   openAccessibilitySettings(): void;
   /** Aplicativos que aparecem na gaveta, em ordem alfabética. */
   listInstalledApps(): Promise<InstalledApp[]>;
+  /** Ícone do aplicativo em PNG (data URI), ou null se ele não estiver instalado. */
+  getAppIcon(packageName: string): Promise<string | null>;
   /**
    * Bloqueia os pacotes até o horário dado, em milissegundos.
    * Em modo estrito o aplicativo é fechado; fora dele só aparece um aviso.

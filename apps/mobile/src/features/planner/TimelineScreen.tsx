@@ -1,185 +1,260 @@
 import { useRouter } from 'expo-router';
-import { Fragment, useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
-import { AppText, EmptyState, IconButton, Screen, ScreenHeader, SegmentedControl } from '@/components';
+import { AppText, Button, HeroTitle, IconButton, Screen } from '@/components';
+import { longDateLabel } from '@/domain/clock';
+import { buildDayPlan, waitingFor, type PlanEntry, type Waiting } from '@/domain/dayPlan';
+import { isDone, itemsForWeekday, planOn, weekdayOf } from '@/domain/routine';
+import { iconForTag, toMinutes, type TimeBlock } from '@/domain/timeBlock';
+import { clampTime, freeLabel, hourLabel, minutesLabel } from '@/domain/timeRange';
 import { useClock } from '@/hooks/useClock';
-import { longDateLabel, shiftDate, weekRange } from '@/domain/clock';
-import {
-  canReschedule,
-  durationOf,
-  findMissed,
-  nextBlock,
-  suggestNewStart,
-  toMinutes,
-  withEffectiveStatus,
-  type TimeBlock,
-} from '@/domain/timeBlock';
-import { useBlocks, useToast } from '@/state';
+import { useBlocks, useRoutine, useTasks, useToast } from '@/state';
 import { spacing } from '@/theme';
 
-import { BlockSheet } from './BlockSheet';
-import { NowMarker } from './NowMarker';
-import { ReplanAlert } from './ReplanAlert';
-import { TimelineBlock } from './TimelineBlock';
+import { BeforeNow } from './BeforeNow';
+import { BlockSheet, type BlockDraft } from './BlockSheet';
+import { BottomTray, TRAY_HEIGHT } from './BottomTray';
+import { EntrySegment } from './EntrySegment';
+import { GapSegment } from './GapSegment';
 
-const RANGES = ['Dia', 'Semana'] as const;
+/** Durações oferecidas ao encaixar, em minutos. */
+const DURATIONS = [30, 60, 90, 120];
 
-/** Tela Planejar: agenda do dia em linha do tempo, com criação e replanejamento. */
+/**
+ * Tela Planejar: quanto tempo resta hoje e onde cada coisa cabe.
+ *
+ * O dia aparece em escala, de agora até a noite, com a agenda e a rotina. Tocar
+ * num vazio reserva; tocar em algo sem horário acende os lugares em que cabe.
+ */
 export function TimelineScreen() {
   const router = useRouter();
   const { showToast } = useToast();
-  const { blocks: stored, history, reschedule, restoreBlock } = useBlocks();
-  const [range, setRange] = useState<(typeof RANGES)[number]>('Dia');
+  const { blocks, add, edit, remove, restoreBlock } = useBlocks();
+  const { tasks } = useTasks();
+  const { plans, log, hydrated } = useRoutine();
+  const { today, time } = useClock();
+
+  const plan = useMemo(
+    () =>
+      buildDayPlan({
+        blocks,
+        routine: itemsForWeekday(planOn(plans, today), weekdayOf(today)),
+        isRoutineDone: (id) => isDone(log, today, id),
+        time,
+        today,
+      }),
+    [blocks, plans, log, today, time],
+  );
+  const queue = useMemo(() => waitingFor(plan, tasks), [plan, tasks]);
+
+  const [placingKey, setPlacingKey] = useState<string | undefined>(undefined);
+  const [minutes, setMinutes] = useState(60);
+  const placing = queue.find((item) => item.key === placingKey);
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<TimeBlock | undefined>(undefined);
+  const [draft, setDraft] = useState<BlockDraft | undefined>(undefined);
 
-  const { today, time: now } = useClock();
-  const nowMinutes = toMinutes(now);
+  // No Android, voltar desiste do encaixe em vez de sair da tela.
+  useEffect(() => {
+    if (placingKey === undefined) return undefined;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      setPlacingKey(undefined);
+      return true;
+    });
+    return () => back.remove();
+  }, [placingKey]);
 
-  // A situação é recalculada contra o relógio: um bloco cujo horário passou
-  // aparece como perdido mesmo que tenha sido salvo como futuro.
-  const blocks = useMemo(() => withEffectiveStatus(stored, now), [stored, now]);
-  const missed = useMemo(() => findMissed(blocks), [blocks]);
-  const next = nextBlock(stored, now, today);
-  const suggestedTime = useMemo(() => suggestNewStart(now), [now]);
-  const start = toMinutes(suggestedTime);
-  const canMove = missed && start > nowMinutes && canReschedule(missed, suggestedTime) &&
-    !blocks.some((other) => other.id !== missed.id && start < toMinutes(other.end)
-      && start + durationOf(missed) > toMinutes(other.start));
-
-  const openNew = () => {
-    setRange('Dia');
-    setEditing(undefined);
+  const openSheet = (block?: TimeBlock, nextDraft?: BlockDraft) => {
+    setEditing(block);
+    setDraft(nextDraft);
     setSheetOpen(true);
   };
 
-  const openEdit = useCallback((block: TimeBlock) => {
-    setEditing(block);
-    setSheetOpen(true);
-  }, []);
-
-  const handleReplan = useCallback(() => {
-    if (!missed) return;
-    const original = stored.find((block) => block.id === missed.id);
-    reschedule(missed.id, suggestedTime);
-    showToast(`Bloco movido para ${suggestedTime}`, () => {
-      if (original) restoreBlock(original);
+  const gaps = plan.segments.flatMap((segment) => (segment.kind === 'gap' ? [segment.gap] : []));
+  const openNew = () => {
+    const gap = gaps[0];
+    openSheet(undefined, {
+      start: gap?.start ?? clampTime((Math.floor(toMinutes(time) / 60) + 1) * 60),
+      minutes: Math.min(60, gap?.minutes ?? 60),
     });
-  }, [missed, stored, reschedule, restoreBlock, showToast, suggestedTime]);
+  };
 
-  const handleBlockPress = useCallback(
-    (block: TimeBlock) => {
-      if (block.status === 'upcoming') {
-        router.navigate({ pathname: '/focus', params: { blockId: block.id } });
-        return;
-      }
-      openEdit(block);
-    },
-    [router, openEdit],
+  const reserve = (start: string, room: number) =>
+    placing
+      ? openSheet(placing.block, { title: placing.title, tag: placing.tag, start, minutes, taskId: placing.taskId })
+      : openSheet(undefined, { start, minutes: Math.min(60, room) });
+
+  const startPlacing = (item: Waiting) => {
+    setMinutes(item.minutes);
+    setPlacingKey(item.key);
+  };
+
+  const place = (item: Waiting, start: string) => {
+    const end = clampTime(toMinutes(start) + minutes);
+    const { block } = item;
+    if (block) {
+      edit(block.id, item.title, start, end, item.tag);
+      showToast(`Marcado para ${start}`, () => restoreBlock(block));
+    } else {
+      const created = add(item.title, start, end, item.tag, iconForTag(item.tag), item.taskId);
+      showToast(`Marcado para ${start}`, () => remove(created.id));
+    }
+    setPlacingKey(undefined);
+  };
+
+  const openEntry = (entry: PlanEntry) =>
+    entry.kind === 'block' ? openSheet(entry.source) : router.navigate('/routine');
+
+  if (!hydrated) return <Screen>{null}</Screen>;
+
+  const [weekday = '', dayMonth = ''] = longDateLabel(today).split(', ');
+  const nothing = plan.before.length === 0 && gaps.length === plan.segments.length;
+  const firstFit = gaps.find((gap) => gap.minutes >= minutes);
+  const durations = [...new Set([...DURATIONS, ...(placing ? [placing.minutes] : [])])].sort(
+    (a, b) => a - b,
   );
 
   return (
-    <Screen bottomInset={spacing.section}>
-      <ScreenHeader
-        title={range === 'Dia' ? 'Agenda de hoje' : 'Agenda da semana'}
-        subtitle={longDateLabel(today)}
-        action={
-          <IconButton
-            name="calendar"
-            onPress={() => router.navigate('/dates')}
-            accessibilityLabel="Datas importantes"
-            size={22}
-          />
-        }
-      />
+    <View style={styles.root}>
+      <Screen glow={0.9} bottomInset={placing || queue.length > 0 ? TRAY_HEIGHT + spacing.section : spacing.section}>
+        <View style={styles.header}>
+          <AppText variant="supporting" color="textMuted">
+            {placing ? 'Encaixar' : `${weekday.replace('-feira', '')}, ${dayMonth}`}
+          </AppText>
+          {placing ? (
+            <IconButton
+              name="close"
+              variant="soft"
+              size={18}
+              onPress={() => setPlacingKey(undefined)}
+              accessibilityLabel="Cancelar encaixe"
+            />
+          ) : (
+            <IconButton name="plus" variant="soft" onPress={openNew} accessibilityLabel="Novo bloco" />
+          )}
+        </View>
 
-      <View style={styles.controls}>
-        <SegmentedControl options={RANGES} value={range} onChange={setRange} />
-        <IconButton
-          name="plus"
-          variant="raised"
-          size={20}
-          onPress={openNew}
-          accessibilityLabel={range === 'Dia' ? 'Novo bloco' : 'Criar bloco para hoje'}
-          style={styles.add}
-        />
-      </View>
-
-      {range === 'Semana' ? (
-        Array.from({ length: 7 }, (_, index) => {
-          const day = shiftDate(weekRange(today).from, index);
-          const items = history.filter((block) => block.date === day);
-          return (
-            <View key={day} style={styles.day}>
-              <AppText variant="bodyStrong">{longDateLabel(day)}</AppText>
-              {items.length === 0 && <AppText color="textDim">Sem blocos</AppText>}
-              {items.map((block) => (
-                <AppText key={block.id} color="textMuted">
-                  {block.start} – {block.end} · {block.title}{block.status === 'done' ? ' ✓' : ''}
+        {placing ? (
+          <>
+            <HeroTitle max={48} tail="Onde cabe?">
+              {placing.title}
+            </HeroTitle>
+            <AppText variant="caption" color="textDim" style={styles.hint}>
+              {firstFit
+                ? 'Toque em um horário aceso.'
+                : `Não há ${minutesLabel(minutes)} seguidos hoje. Tente menos tempo.`}
+            </AppText>
+          </>
+        ) : (
+          <>
+            {nothing && plan.free > 0 ? (
+              <>
+                <HeroTitle max={48}>{'Seu dia\nestá livre.'}</HeroTitle>
+                <AppText color="textMuted" style={styles.hint}>
+                  Reserve um horário para o que importa.
                 </AppText>
-              ))}
-            </View>
-          );
-        })
+              </>
+            ) : plan.free > 0 ? (
+              <HeroTitle max={48} tail={`até as ${hourLabel(plan.until)}`}>
+                {freeLabel(plan.free)}
+              </HeroTitle>
+            ) : plan.segments.length > 0 ? (
+              <HeroTitle max={48} tail={`até as ${hourLabel(plan.until)}`}>
+                Dia cheio
+              </HeroTitle>
+            ) : (
+              <HeroTitle max={48}>{'Por hoje\né só.'}</HeroTitle>
+            )}
+            <BeforeNow entries={plan.before} onPress={openEntry} />
+          </>
+        )}
+
+        <View style={styles.day}>
+          {plan.segments.map((segment, index) =>
+            segment.kind === 'entry' ? (
+              <EntrySegment
+                key={segment.key}
+                entry={segment.entry}
+                time={time}
+                dimmed={placing !== undefined}
+                onPress={() => openEntry(segment.entry)}
+              />
+            ) : (
+              <GapSegment
+                key={segment.key}
+                gap={segment.gap}
+                now={index === 0 ? time : undefined}
+                fitting={placing ? minutes : undefined}
+                first={segment.gap === firstFit}
+                onReserve={(start) => reserve(start, segment.gap.minutes)}
+                onFit={(start) => placing && place(placing, start)}
+              />
+            ),
+          )}
+        </View>
+
+        {nothing && !placing ? (
+          <Button label="Reservar um horário" onPress={openNew} style={styles.reserve} />
+        ) : null}
+      </Screen>
+
+      {placing ? (
+        <BottomTray
+          label="Quanto tempo?"
+          choice
+          options={durations.map((option) => ({
+            key: String(option),
+            label: minutesLabel(option),
+            selected: option === minutes,
+          }))}
+          onPress={(key) => setMinutes(Number(key))}
+        />
+      ) : queue.length > 0 ? (
+        <BottomTray
+          label="Ainda sem horário"
+          options={queue.map((item) => ({ key: item.key, label: item.title }))}
+          onPress={(key) => {
+            const item = queue.find((candidate) => candidate.key === key);
+            if (item) startPlacing(item);
+          }}
+        />
       ) : null}
 
-      {range === 'Dia' ? (
-        <>
-          {missed && canMove ? (
-            <ReplanAlert
-              block={missed}
-              suggestedTime={suggestedTime}
-              onReplan={handleReplan}
-            />
-          ) : null}
-
-          {blocks.length === 0 ? (
-            <EmptyState
-              icon="planner"
-              title="Agenda vazia"
-              description="Toque em + para reservar o primeiro bloco de tempo do dia."
-            />
-          ) : null}
-
-          {blocks.map((block, index) => {
-            const previous = blocks[index - 1];
-            const showMarker =
-              toMinutes(block.start) > nowMinutes &&
-              (previous === undefined || toMinutes(previous.start) <= nowMinutes);
-
-            return (
-              <Fragment key={block.id}>
-                {showMarker ? <NowMarker time={now} /> : null}
-                <TimelineBlock
-                  block={block}
-                  next={block.id === next?.id}
-                  onPress={handleBlockPress}
-                  onEdit={openEdit}
-                />
-              </Fragment>
-            );
-          })}
-        </>
-      ) : null}
-
-      <BlockSheet visible={sheetOpen} block={editing} onClose={() => setSheetOpen(false)} />
-    </Screen>
+      <BlockSheet
+        visible={sheetOpen}
+        block={editing}
+        draft={draft}
+        plan={plan}
+        onSaved={() => setPlacingKey(undefined)}
+        onFocus={(block) => {
+          setSheetOpen(false);
+          router.navigate({ pathname: '/focus', params: { blockId: block.id } });
+        }}
+        onClose={() => setSheetOpen(false)}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  day: { marginBottom: spacing.xxl, gap: spacing.sm },
-  controls: {
+  root: {
+    flex: 1,
+  },
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xxl,
-    marginBottom: spacing.section,
+    justifyContent: 'space-between',
+    marginBottom: spacing.xl,
   },
-  add: {
-    marginLeft: 'auto',
-    width: 44,
-    height: 44,
+  hint: {
+    marginTop: spacing.xl,
+  },
+  day: {
+    marginTop: spacing.xxl,
+  },
+  reserve: {
+    marginTop: spacing.screen,
   },
 });

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/icons';
-import { colors, radius, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -17,9 +17,7 @@ type EmptyStateProps = {
 export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
   return (
     <View style={styles.root}>
-      <View style={styles.badge}>
-        <Icon name={icon} size={22} strokeWidth={1.6} color={colors.textDim} />
-      </View>
+      <Icon name={icon} size={24} strokeWidth={1.4} color={colors.textDim} />
 
       <AppText variant="bodyStrong" style={styles.title}>
         {title}
@@ -36,21 +34,11 @@ export function EmptyState({ icon, title, description, action }: EmptyStateProps
 const styles = StyleSheet.create({
   root: {
     alignItems: 'center',
-    paddingVertical: 36,
+    paddingVertical: spacing.section,
     paddingHorizontal: spacing.section,
   },
-  badge: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   title: {
-    marginTop: spacing.xxl,
+    marginTop: spacing.xl,
   },
   description: {
     marginTop: spacing.xs,

@@ -1,40 +1,52 @@
 import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { Button, Sheet, TextField } from '@/components';
-import { clampSessionMinutes } from '@/domain/preferences';
+import { AppText, Button, NameField, Sheet } from '@/components';
 import { usePreferences, useToast } from '@/state';
+import { spacing } from '@/theme';
+
+import { PhotoButton } from './Avatar';
+import { pickPhoto } from './pickPhoto';
 
 type ProfileSheetProps = {
   visible: boolean;
   onClose: () => void;
 };
 
-/** Edição do nome e da duração padrão da sessão de foco. */
+/** Edição da foto e do nome. */
 export function ProfileSheet({ visible, onClose }: ProfileSheetProps) {
-  const { preferences, setName, setSessionMinutes } = usePreferences();
+  const { preferences, setName, setPhoto } = usePreferences();
   const { showToast } = useToast();
 
   const [name, setLocalName] = useState('');
-  const [minutes, setMinutes] = useState('');
-  const [error, setError] = useState<string | undefined>(undefined);
+  const [photo, setLocalPhoto] = useState<string | undefined>(undefined);
+  const [picking, setPicking] = useState(false);
+  const [photoError, setPhotoError] = useState(false);
 
   useEffect(() => {
     if (!visible) return;
     setLocalName(preferences.name);
-    setMinutes(String(preferences.sessionMinutes));
-    setError(undefined);
+    setLocalPhoto(preferences.photo);
+    setPhotoError(false);
   }, [visible, preferences]);
 
-  const handleSave = () => {
-    const parsed = Number(minutes);
-
-    if (!Number.isFinite(parsed) || parsed < 5 || parsed > 180) {
-      setError('Escolha entre 5 e 180 minutos');
-      return;
+  const handlePick = async () => {
+    setPicking(true);
+    setPhotoError(false);
+    try {
+      const chosen = await pickPhoto();
+      if (chosen) setLocalPhoto(chosen);
+    } catch {
+      setPhotoError(true);
+    } finally {
+      setPicking(false);
     }
+  };
 
+  const handleSave = () => {
+    if (picking) return;
     setName(name);
-    setSessionMinutes(clampSessionMinutes(parsed));
+    setPhoto(photo);
     showToast('Perfil atualizado');
     onClose();
   };
@@ -44,31 +56,35 @@ export function ProfileSheet({ visible, onClose }: ProfileSheetProps) {
       visible={visible}
       title="Editar perfil"
       onClose={onClose}
-      footer={<Button label="Salvar" onPress={handleSave} />}
+      footer={<Button label="Salvar" disabled={picking} onPress={handleSave} />}
     >
-      <TextField
-        label="Nome"
-        value={name}
-        onChangeText={setLocalName}
-        placeholder="Como quer ser chamado"
-        hint="Aparece na saudação da tela inicial."
-        maxLength={40}
-        autoFocus
-      />
+      <View style={styles.photo}>
+        <PhotoButton preferences={{ name, photo }} onPress={handlePick} disabled={picking} />
+        <Button
+          label={picking ? 'Abrindo…' : photo ? 'Trocar foto' : 'Escolher foto'}
+          variant="link"
+          disabled={picking}
+          onPress={() => void handlePick()}
+        />
+        {photo ? (
+          <Button label="Remover foto" variant="ghost" onPress={() => setLocalPhoto(undefined)} />
+        ) : null}
+        {photoError ? (
+          <AppText variant="caption" color="danger" accessibilityRole="alert">
+            Não consegui ler essa imagem. Tente outra.
+          </AppText>
+        ) : null}
+      </View>
 
-      <TextField
-        label="Duração padrão da sessão"
-        value={minutes}
-        onChangeText={(text) => {
-          setMinutes(text);
-          if (error !== undefined) setError(undefined);
-        }}
-        placeholder="45"
-        error={error}
-        hint="Usada quando não há bloco planejado na agenda."
-        keyboardType="number-pad"
-        maxLength={3}
-      />
+      <NameField label="Como o app chama você" value={name} onChangeText={setLocalName} onSubmit={handleSave} />
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  photo: {
+    alignItems: 'center',
+    gap: spacing.lg,
+    marginBottom: spacing.screen,
+  },
+});

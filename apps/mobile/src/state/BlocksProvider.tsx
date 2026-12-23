@@ -8,12 +8,13 @@ import {
   rescheduleBlock,
   setBlockStatus,
   sortByStart,
-  type BlockStatus,
   type TimeBlock,
 } from '@/domain/timeBlock';
 import type { IconName } from '@/icons';
 import { useClock } from '@/hooks/useClock';
 import { storageKeys, usePersistentState } from '@/storage';
+
+import { useTasks } from './TasksProvider';
 
 type BlocksContextValue = {
   blocks: readonly TimeBlock[];
@@ -22,13 +23,21 @@ type BlocksContextValue = {
   reschedule: (id: string, newStart: string) => void;
   /** Devolve um bloco ao estado anterior (ação de desfazer). */
   restoreBlock: (block: TimeBlock) => void;
-  /** Cria um bloco e devolve o que foi criado. */
-  add: (title: string, start: string, end: string, tag: string, icon: IconName) => TimeBlock;
+  /** Cria um bloco, ligado ou não a uma prioridade, e devolve o que foi criado. */
+  add: (
+    title: string,
+    start: string,
+    end: string,
+    tag: string,
+    icon: IconName,
+    taskId?: string,
+  ) => TimeBlock;
   edit: (id: string, title: string, start: string, end: string, tag: string) => void;
   remove: (id: string) => void;
   /** Recoloca um bloco removido na agenda (ação de desfazer). */
   restoreRemoved: (block: TimeBlock) => void;
-  setStatus: (id: string, status: BlockStatus) => void;
+  /** Conclui o bloco e a prioridade encaixada nele. Devolve a função que desfaz. */
+  complete: (id: string) => () => void;
 };
 
 const BlocksContext = createContext<BlocksContextValue | null>(null);
@@ -42,6 +51,7 @@ export function BlocksProvider({ children }: { children: React.ReactNode }) {
     NO_BLOCKS,
   );
 
+  const { tasks, restoreTask } = useTasks();
   const { today } = useClock();
   const blocks = useMemo(() => history.filter((block) => block.date === today), [history, today]);
 
@@ -60,8 +70,8 @@ export function BlocksProvider({ children }: { children: React.ReactNode }) {
   );
 
   const add = useCallback(
-    (title: string, start: string, end: string, tag: string, icon: IconName) => {
-      const block = createBlock(title, start, end, tag, icon);
+    (title: string, start: string, end: string, tag: string, icon: IconName, taskId?: string) => {
+      const block = createBlock(title, start, end, tag, icon, taskId);
       setValue((current) => addBlock(current, block));
       return block;
     },
@@ -84,10 +94,21 @@ export function BlocksProvider({ children }: { children: React.ReactNode }) {
     [setValue],
   );
 
-  const setStatus = useCallback(
-    (id: string, status: BlockStatus) =>
-      setValue((current) => setBlockStatus(current, id, status)),
-    [setValue],
+  const complete = useCallback(
+    (id: string) => {
+      const block = history.find((item) => item.id === id);
+      // Uma prioridade já concluída por conta própria não volta ao desfazer.
+      const task = tasks.find((item) => item.id === block?.taskId && !item.done);
+
+      setValue((current) => setBlockStatus(current, id, 'done'));
+      if (task) restoreTask(task.id, true);
+
+      return () => {
+        if (block) setValue((current) => setBlockStatus(current, id, block.status));
+        if (task) restoreTask(task.id, false);
+      };
+    },
+    [history, tasks, setValue, restoreTask],
   );
 
   const value = useMemo(
@@ -100,9 +121,9 @@ export function BlocksProvider({ children }: { children: React.ReactNode }) {
       edit,
       remove,
       restoreRemoved,
-      setStatus,
+      complete,
     }),
-    [blocks, history, reschedule, restoreBlock, add, edit, remove, restoreRemoved, setStatus],
+    [blocks, history, reschedule, restoreBlock, add, edit, remove, restoreRemoved, complete],
   );
 
   return <BlocksContext.Provider value={value}>{children}</BlocksContext.Provider>;

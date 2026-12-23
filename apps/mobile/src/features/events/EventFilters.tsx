@@ -18,7 +18,7 @@ const CATEGORIES = Object.keys(categoryLabels) as EventCategory[];
 export function EventFilters({ selected, onToggle, onSelectAll }: EventFiltersProps) {
   return (
     <Card>
-      <AppText variant="overlineSmall" color="textDim" style={styles.title}>
+      <AppText variant="sectionTitle" style={styles.title}>
         Filtros
       </AppText>
 

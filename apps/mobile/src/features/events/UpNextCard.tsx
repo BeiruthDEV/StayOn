@@ -90,9 +90,7 @@ const styles = StyleSheet.create({
   edit: {
     paddingHorizontal: spacing.section,
     paddingVertical: spacing.lg,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderRadius: radius.pill,
     backgroundColor: colors.surfaceRaised,
   },
   pressed: {

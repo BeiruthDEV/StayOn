@@ -10,7 +10,8 @@ type Option<T extends string> = {
 };
 
 type OptionPickerProps<T extends string> = {
-  label: string;
+  /** Ausente quando a linha que abre o seletor já diz o que ele é. */
+  label?: string;
   options: readonly Option<T>[];
   value: T;
   onChange: (value: T) => void;
@@ -24,10 +25,12 @@ export function OptionPicker<T extends string>({
   onChange,
 }: OptionPickerProps<T>) {
   return (
-    <View style={styles.field}>
-      <AppText variant="overlineSmall" color="textDim" style={styles.label}>
-        {label}
-      </AppText>
+    <View style={label === undefined ? undefined : styles.field}>
+      {label === undefined ? null : (
+        <AppText variant="overlineSmall" color="textDim" style={styles.label}>
+          {label}
+        </AppText>
+      )}
 
       <View style={styles.options}>
         {options.map((option) => {
@@ -74,13 +77,10 @@ const styles = StyleSheet.create({
   option: {
     paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.lg,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radius.pill,
     backgroundColor: colors.surfaceRaised,
   },
   optionSelected: {
-    borderColor: colors.fillLight,
     backgroundColor: colors.fillLight,
   },
   pressed: {

@@ -1,3 +1,4 @@
+import { usePathname } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -20,7 +21,16 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 /** Distância entre o toast e a navegação inferior. */
 const TOAST_OFFSET = 84;
 
+/** Onde algo já descansa no pé da tela, o aviso sobe para não cobrir. */
+const RAISED_OFFSETS: Partial<Record<string, number>> = {
+  // Alça "Ver o dia todo".
+  '/': 152,
+  // Fila "Ainda sem horário".
+  '/planner': 176,
+};
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const offset = RAISED_OFFSETS[usePathname()] ?? TOAST_OFFSET;
   const [toast, setToast] = useState<ToastState | null>(null);
   const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const insets = useSafeAreaInsets();
@@ -61,7 +71,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       {toast ? (
-        <Toast message={toast.message} onUndo={handleUndo} bottom={insets.bottom + TOAST_OFFSET} />
+        <Toast message={toast.message} onUndo={handleUndo} bottom={insets.bottom + offset} />
       ) : null}
     </ToastContext.Provider>
   );

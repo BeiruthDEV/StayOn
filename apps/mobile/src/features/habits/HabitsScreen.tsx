@@ -10,7 +10,7 @@ import {
   ListRow,
   Screen,
   ScreenHeader,
-  SectionHeader,
+  SectionCard,
 } from '@/components';
 import { canToggleHabit, completedToday, type Habit } from '@/domain/habit';
 import { useHabits, useToast } from '@/state';
@@ -81,42 +81,47 @@ export function HabitsScreen() {
       />
 
       {habits.length === 0 ? (
-        <EmptyState
-          icon="check"
-          title="Nenhum hábito ainda"
-          description="Hábitos são as coisas que você repete todo dia. Toque em + para criar o primeiro."
-        />
+        <SectionCard>
+          <EmptyState
+            icon="check"
+            title="Nenhum hábito ainda"
+            description="Hábitos são as coisas que você repete todo dia. Toque em + para criar o primeiro."
+          />
+        </SectionCard>
       ) : null}
 
-      {active.map((habit) => (
-        <ListRow
-          key={habit.id}
-          title={habit.name}
-          subtitle={habit.streak === 1 ? '1 dia de sequência' : habit.streak > 0 ? `${habit.streak} dias seguidos` : 'Comece a sequência hoje'}
-          completed={habit.done}
-          checked={habit.done}
-          onPress={() => handleToggle(habit)}
-          onLongPress={() => openEdit(habit)}
-          leading={<Checkbox checked={habit.done} />}
-          trailing={
-            <AppText variant="caption" color="textDim">
-              {habit.goal}
-            </AppText>
-          }
-          trailingAction={
-            <IconButton
-              name="edit"
-              size={18}
-              onPress={() => openEdit(habit)}
-              accessibilityLabel={`Editar ${habit.name}`}
+      {active.length > 0 ? (
+        <SectionCard title="Ativos" rows>
+          {active.map((habit) => (
+            <ListRow
+              key={habit.id}
+              title={habit.name}
+              subtitle={habit.streak === 1 ? '1 dia de sequência' : habit.streak > 0 ? `${habit.streak} dias seguidos` : 'Comece a sequência hoje'}
+              completed={habit.done}
+              checked={habit.done}
+              onPress={() => handleToggle(habit)}
+              onLongPress={() => openEdit(habit)}
+              leading={<Checkbox checked={habit.done} />}
+              trailing={
+                <AppText variant="caption" color="textDim">
+                  {habit.goal}
+                </AppText>
+              }
+              trailingAction={
+                <IconButton
+                  name="edit"
+                  size={18}
+                  onPress={() => openEdit(habit)}
+                  accessibilityLabel={`Editar ${habit.name}`}
+                />
+              }
             />
-          }
-        />
-      ))}
+          ))}
+        </SectionCard>
+      ) : null}
 
       {paused.length > 0 ? (
-        <>
-          <SectionHeader title="Pausados" style={styles.pausedHeader} />
+        <SectionCard title="Pausados" rows>
           {paused.map((habit) => (
             <ListRow
               key={habit.id}
@@ -132,7 +137,7 @@ export function HabitsScreen() {
               }
             />
           ))}
-        </>
+        </SectionCard>
       ) : null}
 
       {habits.length > 0 ? (
@@ -151,12 +156,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.section,
   },
-  pausedHeader: {
-    marginTop: spacing.section,
-    marginBottom: spacing.xs,
-  },
   hint: {
-    marginTop: spacing.xxl,
     textAlign: 'center',
   },
 });

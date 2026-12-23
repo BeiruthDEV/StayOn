@@ -43,6 +43,27 @@ export function weekdayShort(weekday: Weekday): string {
   return SHORT_NAMES[weekday];
 }
 
+const LONG_NAMES: Record<Weekday, string> = {
+  0: 'Domingo',
+  1: 'Segunda',
+  2: 'Terça',
+  3: 'Quarta',
+  4: 'Quinta',
+  5: 'Sexta',
+  6: 'Sábado',
+};
+
+/** Dias escolhidos em poucas palavras: "Quarta", "Seg a sex", "Seg, Qua, Sex". */
+export function daysLabel(days: readonly Weekday[]): string {
+  const ordered = WEEK_ORDER.filter((day) => days.includes(day));
+  const [first] = ordered;
+  if (first === undefined) return 'Escolher';
+  if (ordered.length === 1) return LONG_NAMES[first];
+  if (ordered.length === 7) return 'Todos os dias';
+  if (ordered.join() === '1,2,3,4,5') return 'Seg a sex';
+  return ordered.map(weekdayShort).join(', ');
+}
+
 /** Dia da semana de uma data YYYY-MM-DD. */
 export function weekdayOf(date: string): Weekday {
   return new Date(`${date}T12:00:00`).getDay() as Weekday;
@@ -468,6 +489,19 @@ export function overlapping(
   return itemsForWeekday(items, weekday).filter(
     (item) => item.id !== ignoreId && toMinutes(item.start) < e && s < toMinutes(item.end),
   );
+}
+
+/**
+ * Início sugerido para um bloco novo: a primeira hora cheia depois de `after`
+ * com uma hora livre. Sem nenhuma livre, a própria hora cheia seguinte.
+ */
+export function suggestStart(items: readonly RoutineItem[], weekday: Weekday, after: string): string {
+  const next = Math.min(22, Math.floor(toMinutes(after) / 60) + 1);
+  const hours = Array.from({ length: 23 - next }, (_, i) => `${String(next + i).padStart(2, '0')}:00`);
+  const free = hours.find(
+    (hour) => overlapping(items, weekday, hour, addMinutes(hour, 60) ?? '23:59').length === 0,
+  );
+  return free ?? `${String(next).padStart(2, '0')}:00`;
 }
 
 /** Soma minutos a um horário HH:MM; undefined se passar de 23:59. */

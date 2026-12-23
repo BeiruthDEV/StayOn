@@ -6,6 +6,9 @@
  * - 10% âmbar (`accent`): só onde a pessoa deve olhar ou tocar — a ação
  *   principal da tela, a aba atual, o "agora" e o progresso do dia.
  *
+ * As superfícies são véus de branco sobre o fundo, sem contorno: a hierarquia
+ * vem da luz, não de linhas. O que cobre conteúdo usa `sheet`, que é opaco.
+ *
  * O âmbar perde a força se virar enfeite. Itens já selecionados ficam brancos,
  * ações secundárias ficam neutras e ações destrutivas usam `danger`.
  */
@@ -13,15 +16,29 @@ export const colors = {
   /** Fundo da aplicação. */
   background: '#050505',
   /** Superfície de cartão elevado sobre o fundo. */
-  surface: '#0A0A0B',
+  surface: 'rgba(255, 255, 255, 0.045)',
   /** Superfície de item selecionado / toast / chip ativo. */
-  surfaceRaised: '#121214',
+  surfaceRaised: 'rgba(255, 255, 255, 0.08)',
+  /** Painéis e avisos que flutuam sobre o conteúdo. */
+  sheet: '#121214',
+  /** Etiquetas que descansam no pé da tela, por cima do que rola. */
+  tray: '#1D1D20',
+  /** Véu da navegação de vidro, por cima do desfoque. */
+  glass: 'rgba(24, 24, 27, 0.36)',
+  /** Véu da lente que marca a aba atual. */
+  glassLens: 'rgba(255, 255, 255, 0.07)',
+  /** Luz que corre pela borda do vidro. */
+  glassRim: '#FFFFFF',
+  /** Trilho da chave desligada. */
+  toggleOff: 'rgba(255, 255, 255, 0.16)',
+  /** Bloco da rotina que ainda vem. */
+  piece: 'rgba(255, 255, 255, 0.17)',
   /** Borda padrão de superfícies. */
-  border: '#1B1B1E',
+  border: 'rgba(255, 255, 255, 0.07)',
   /** Borda de ênfase (item selecionado, checkbox inativo). */
-  borderStrong: '#60606A',
+  borderStrong: '#5C5C66',
   /** Separador de linhas de lista. */
-  hairline: '#121214',
+  hairline: 'rgba(255, 255, 255, 0.06)',
   /** Texto primário. */
   text: '#F5F5F5',
   /** Texto secundário. */
@@ -30,14 +47,16 @@ export const colors = {
   textDim: '#929299',
   /** Texto de menor ênfase (placeholder). */
   textFaint: '#85858F',
-  /** Texto/ícone sobre superfícies claras ou âmbar (botão primário). */
+  /** Texto/ícone sobre superfícies claras (item marcado). */
   onLight: '#080808',
   /** Preenchimento sólido claro (checkbox marcado, barra de progresso). */
   fillLight: '#F5F5F5',
   /** Cor de impacto: onde queremos o olhar e o toque. */
   accent: '#FF9F1A',
-  /** Fio de luz no topo das superfícies âmbar. */
-  accentHighlight: '#FFC870',
+  /** Vidro escuro da ação principal, aceso por dentro pelo âmbar. */
+  accentGlass: '#241707',
+  /** Âmbar recuado, para o que acompanha o número principal. */
+  accentDim: '#9A651C',
   /** Borda discreta de destaque, ex.: o dia de hoje. */
   accentBorder: '#6B4712',
   /** Texto de alerta — bloco perdido, aumento de distração. */
@@ -52,8 +71,3 @@ export const colors = {
   success: '#8FD9A8',
   transparent: 'transparent',
 } as const;
-
-/** Gradiente âmbar do botão primário e do FAB. */
-export const gradients = {
-  cta: ['#FFB23E', '#FF9A14'] as const,
-};

@@ -60,7 +60,7 @@ export function TaskDetailScreen() {
         <Button
           label="Focar nesta tarefa"
           onPress={() => router.navigate({ pathname: '/focus', params: { taskId: task.id } })}
-          trailing={<Icon name="play" size={16} strokeWidth={1.8} color={colors.onLight} />}
+          trailing={<Icon name="play" size={16} strokeWidth={1.8} color={colors.text} />}
           style={styles.action}
         />
       ) : (

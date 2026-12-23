@@ -106,5 +106,5 @@ export function StorageProvider({ children }: { children: React.ReactNode }) {
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', backgroundColor: colors.background, padding: spacing.section, gap: spacing.xxl },
   alternative: { alignSelf: 'center' },
-  warning: { backgroundColor: colors.surface, padding: spacing.section, gap: spacing.md },
+  warning: { backgroundColor: colors.sheet, padding: spacing.section, gap: spacing.md },
 });

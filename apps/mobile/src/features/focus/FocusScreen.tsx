@@ -1,19 +1,23 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Chip, ProgressRing, Screen, StatTile } from '@/components';
+import { AppText, IconButton, Progress, Screen, TabBarSpace } from '@/components';
 import { useClock } from '@/hooks/useClock';
-import { elapsedPercent, formatRemaining } from '@/domain/focusSession';
+import { sameTitle } from '@/domain/dayPlan';
+import { elapsedPercent, isHappening, minutesFor } from '@/domain/focusSession';
 import { sessionsOn } from '@/domain/session';
-import { durationOf, nextBlock, effectiveStatus, type TimeBlock } from '@/domain/timeBlock';
+import { effectiveStatus } from '@/domain/timeBlock';
+import { hourLabel } from '@/domain/timeRange';
 import { durationLabel } from '@/domain/usage';
-import { Icon } from '@/icons';
 import { useBlockedApps, useBlocks, usePreferences, useSessions, useTasks, useToast } from '@/state';
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
-import { SessionControls } from './SessionControls';
+import { Countdown } from './Countdown';
+import { PillButton, SessionControls } from './SessionControls';
 import { SessionSetup } from './SessionSetup';
+import { SubjectSheet, type Subject } from './SubjectSheet';
 import { useFocusSession } from './useFocusSession';
 
 /** Tela Foco: monta a sessão, roda o cronômetro e grava no histórico. */
@@ -26,169 +30,268 @@ export function FocusScreen() {
   const blocked = useBlockedApps();
 
   const session = useFocusSession();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+
+  // Com a sessão aberta a tela é só dela; o botão de voltar leva ao Início.
+  const navigation = useNavigation();
+  const sessionOpen = session.hydrated && session.status !== 'idle';
+  useLayoutEffect(() => {
+    navigation.setOptions({ tabBarStyle: sessionOpen ? { display: 'none' } : undefined });
+  }, [navigation, sessionOpen]);
 
   const { today, time } = useClock();
   const { tasks } = useTasks();
   const { blockId, taskId } = useLocalSearchParams<{ blockId?: string; taskId?: string }>();
-  const selected = blocks.find((block) => block.id === blockId && effectiveStatus(block, time) === 'upcoming');
-  const suggested = selected ?? nextBlock(blocks, time, today);
   const todaySessions = useMemo(() => sessionsOn(sessions, today), [sessions, today]);
   const mode = blocked.enabled ? preferences.interventionLevel : 'Cronômetro';
 
-  const [label, setLabel] = useState('');
-  const [minutes, setMinutes] = useState(String(preferences.sessionMinutes));
-  const [error, setError] = useState<string | undefined>(undefined);
+  // Ausente até a pessoa escolher: enquanto isso vale o bloco de agora.
+  const [chosen, setChosen] = useState<Subject | undefined>(undefined);
+  const [picked, setPicked] = useState<number | undefined>(undefined);
+  const [choosing, setChoosing] = useState(false);
+
+  const chosenBlock =
+    chosen?.kind === 'block'
+      ? blocks.find((item) => item.id === chosen.id && item.status !== 'done')
+      : undefined;
+  const block =
+    chosen === undefined || chosen.kind === 'block'
+      ? (chosenBlock ?? blocks.find((item) => isHappening(item, time)))
+      : undefined;
+  const title = block?.title ?? (chosen?.kind === 'text' ? chosen.title : undefined);
+  const minutes = picked ?? (block ? minutesFor(block, time) : preferences.sessionMinutes);
 
   /** Rótulo da sessão salva; o campo do formulário só vale antes de começar. */
   const runningLabel = session.label === '' ? 'Sessão livre' : session.label;
 
-  useEffect(() => {
-    setMinutes(String(preferences.sessionMinutes));
-  }, [preferences.sessionMinutes]);
+  const choose = useCallback((subject: Subject) => {
+    setChosen(subject);
+    // O bloco traz o próprio tempo; nos outros casos fica o que já estava.
+    if (subject.kind === 'block') setPicked(undefined);
+  }, []);
 
-  // Vindo de uma tarefa, o campo já chega preenchido. O parâmetro é consumido
-  // aqui para não sobrescrever o que a pessoa digitar depois.
+  // Vindo de outra tela, a sessão já chega com o assunto. O parâmetro é
+  // consumido aqui para não desfazer o que a pessoa escolher depois.
   useFocusEffect(
     useCallback(() => {
-      if (taskId === undefined) return;
+      if (taskId === undefined && blockId === undefined) return;
       const task = tasks.find((item) => item.id === taskId);
-      if (task) setLabel(task.title);
-      router.setParams({ taskId: undefined });
-    }, [taskId, tasks, router]),
+      if (blockId !== undefined) choose({ kind: 'block', id: blockId });
+      else if (task) choose({ kind: 'text', title: task.title });
+      router.setParams({ taskId: undefined, blockId: undefined });
+    }, [taskId, blockId, tasks, router, choose]),
   );
 
-  const start = useCallback((duration: number, title: string, id?: string) => {
+  const handleStart = () => {
     if (!blocked.enabled && blocked.packages.length > 0) {
       showToast('Somente cronômetro. Confira as permissões em Apps bloqueados.');
     }
-    setError(undefined);
-    session.start(duration, title || 'Sessão livre', id);
-  }, [session, blocked.enabled, blocked.packages.length, showToast]);
-
-  const handleStart = useCallback(() => {
-    const parsed = Number(minutes);
-
-    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 180) {
-      setError('Escolha entre 1 e 180 minutos');
-      return;
-    }
-
-    start(parsed, label.trim());
-  }, [minutes, label, start]);
-
-  const handleUseBlock = (block: TimeBlock) => {
-    start(durationOf(block), block.title, block.id);
+    // Uma sessão mais curta que o bloco não o conclui: ainda falta parte dele.
+    const covers = block !== undefined && minutes >= minutesFor(block, time);
+    session.start(minutes, title ?? 'Sessão livre', covers ? block.id : undefined);
+    // Na volta, o bloco pede só o que ainda faltar dele.
+    if (block) setPicked(undefined);
   };
 
   // Enquanto a sessão salva não chega do disco, qualquer tela seria a errada.
   if (!session.hydrated) return <Screen scroll={false}>{null}</Screen>;
 
   if (session.status === 'idle') {
+    const detail = block
+      ? isHappening(block, time)
+        ? `na sua agenda até as ${hourLabel(block.end)}`
+        : effectiveStatus(block, time) === 'missed'
+          ? 'ficou para trás hoje'
+          : `na sua agenda às ${hourLabel(block.start)}`
+      : title === undefined
+        ? 'ou comece sem escolher'
+        : tasks.some((task) => sameTitle(task.title, title))
+          ? 'das suas prioridades'
+          : 'toque para trocar';
+
     return (
-      <Screen bottomInset={spacing.section}>
-        <SessionSetup
-          label={label}
-          onChangeLabel={setLabel}
-          minutes={minutes}
-          onChangeMinutes={(value) => {
-            setMinutes(value);
-            setError(undefined);
-          }}
-          error={error}
-          block={suggested}
-          onUseBlock={handleUseBlock}
-          onStart={handleStart}
-          todayCount={todaySessions.length}
-          blockedCount={blocked.enabled ? blocked.packages.length : 0}
-          onOpenBlocked={
-            blocked.available ? () => router.navigate('/blocked-apps') : undefined
+      <>
+        <Screen glow={0.9} bottomInset={spacing.xl} contentStyle={styles.setup}>
+          <SessionSetup
+            ordinal={todaySessions.length + 1}
+            title={title}
+            detail={detail}
+            onOpenSubject={() => setChoosing(true)}
+            minutes={minutes}
+            onChangeMinutes={setPicked}
+            time={time}
+            onStart={handleStart}
+            onOpenBlocked={
+              blocked.available ? () => router.navigate('/blocked-apps') : undefined
+            }
+          />
+        </Screen>
+        <SubjectSheet
+          visible={choosing}
+          time={time}
+          current={
+            block
+              ? { kind: 'block', id: block.id }
+              : title === undefined
+                ? { kind: 'free' }
+                : { kind: 'text', title }
           }
+          onChoose={choose}
+          onClose={() => setChoosing(false)}
         />
-      </Screen>
+      </>
     );
   }
 
   const running = session.status === 'running';
   const finished = session.remaining === 0;
+  const wide = width > height;
+  const pauses =
+    session.pauses === 0
+      ? 'sem pausas'
+      : `${session.pauses} ${session.pauses === 1 ? 'pausa' : 'pausas'}`;
 
   return (
-    <Screen contentStyle={styles.content}>
-      <View style={styles.topBar}>
-        <Chip label={`${mode} · ${Math.round(session.total / 60)} min`} />
-
-        <Chip
-          label={finished ? 'Concluída' : running ? 'Em foco' : 'Pausada'}
-          tone="outline"
-          leading={
-            <Icon
-              name={running ? 'focus' : 'pause'}
-              size={14}
-              strokeWidth={1.7}
-              color={running ? colors.accent : colors.textDim}
+    <TabBarSpace.Provider value={0}>
+      <Screen
+        glow={running ? 1 : 0.4}
+        bottomInset={insets.bottom + spacing.section}
+        contentStyle={[styles.content, wide && styles.contentWide]}
+      >
+        <View style={styles.topBar}>
+          <View style={styles.side}>
+            <IconButton
+              name="chevronLeft"
+              variant="soft"
+              onPress={() => router.navigate('/')}
+              accessibilityLabel="Voltar ao início"
             />
-          }
-        />
-      </View>
+          </View>
 
-      <AppText variant="display" style={styles.goal}>
-        {runningLabel}
-      </AppText>
+          <View style={[styles.status, !running && styles.statusPaused]}>
+            <AppText variant="captionMedium" color={running ? 'onLight' : 'text'}>
+              {finished ? 'Concluída' : running ? 'Em foco' : 'Pausada'}
+            </AppText>
+          </View>
 
-      <View style={styles.ring}>
-        <ProgressRing percent={elapsedPercent(session.total, session.remaining)} active={running}>
-          <AppText variant="display" style={styles.countdown}>
-            {formatRemaining(session.remaining)}
+          <View style={[styles.side, styles.sideEnd]}>
+            <PillButton
+              compact
+              label="Encerrar"
+              accessibilityLabel="Encerrar antes"
+              onPress={session.stop}
+            />
+          </View>
+        </View>
+
+        <View style={styles.clock}>
+          <AppText variant="supporting" color="textDim">
+            <AppText variant="supportingStrong">{todaySessions.length + 1}ª</AppText> sessão de hoje
           </AppText>
-          <AppText variant="caption" color="textDim">
-            {finished ? 'Tempo esgotado' : 'Restante'}
-          </AppText>
-        </ProgressRing>
-      </View>
+          <Countdown remaining={session.remaining} running={running} />
+        </View>
 
-      <SessionControls
-        running={running}
-        onToggleRunning={session.togglePause}
-        onExtend={session.extend}
-        onFinish={session.stop}
-      />
+        <View style={[styles.footer, wide && styles.footerWide]}>
+          <View style={[styles.info, wide && styles.infoWide]}>
+            <AppText variant="sectionTitle" numberOfLines={2} style={!wide && styles.centered}>
+              <AppText variant="sectionTitle" color={running ? 'accent' : 'textFaint'}>
+                {'•  '}
+              </AppText>
+              {runningLabel}
+            </AppText>
+            <AppText variant="caption" color="textDim" style={styles.meta}>
+              {`${Math.round(session.total / 60)} min · ${mode}`}
+            </AppText>
 
-      <View style={styles.stats}>
-        <StatTile label="Interrupções" value={String(session.pauses)} />
-        <StatTile
-          label="Focado até agora"
-          value={durationLabel(session.elapsed)}
-        />
-      </View>
-    </Screen>
+            <View style={styles.progress}>
+              <Progress
+                percent={elapsedPercent(session.total, session.remaining)}
+                tone={running ? 'accent' : 'neutral'}
+              />
+            </View>
+            <AppText variant="caption" color="textDim" style={styles.meta}>
+              {`${durationLabel(session.elapsed)} de foco · ${pauses}`}
+            </AppText>
+          </View>
+
+          <SessionControls
+            running={running}
+            onToggleRunning={session.togglePause}
+            onExtend={session.extend}
+          />
+        </View>
+      </Screen>
+    </TabBarSpace.Provider>
   );
 }
 
 const styles = StyleSheet.create({
+  setup: {
+    flexGrow: 1,
+  },
   content: {
     flexGrow: 1,
-    gap: spacing.xxl,
+    gap: spacing.section,
     justifyContent: 'space-between',
-    paddingBottom: spacing.section,
+    maxWidth: 1100,
+  },
+  contentWide: {
+    gap: spacing.xxl,
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    flexWrap: 'wrap',
     gap: spacing.md,
   },
-  goal: {
-    textAlign: 'center',
+  // Os dois lados crescem igual, e o estado fica no centro exato.
+  side: {
+    flex: 1,
+    alignItems: 'flex-start',
   },
-  ring: {
+  sideEnd: {
+    alignItems: 'flex-end',
+  },
+  status: {
+    paddingHorizontal: spacing.xxl,
+    paddingVertical: spacing.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fillLight,
+  },
+  statusPaused: {
+    backgroundColor: colors.surfaceRaised,
+  },
+  clock: {
+    alignItems: 'center',
+    gap: spacing.lg,
+  },
+  footer: {
+    alignItems: 'center',
+    gap: spacing.section,
+  },
+  footerWide: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+  },
+  info: {
     alignItems: 'center',
   },
-  countdown: {
-    fontSize: 46,
-    letterSpacing: -1,
+  infoWide: {
+    flexShrink: 1,
+    alignItems: 'flex-start',
   },
-  stats: {
+  centered: {
+    textAlign: 'center',
+  },
+  meta: {
+    marginTop: spacing.xs,
+  },
+  progress: {
     flexDirection: 'row',
-    gap: spacing.xl,
+    width: 160,
+    marginTop: spacing.screen,
+    marginBottom: spacing.md,
   },
 });

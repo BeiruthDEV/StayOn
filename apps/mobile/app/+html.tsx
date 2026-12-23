@@ -10,6 +10,23 @@ const fundo = `
   :focus-visible { outline: 2px solid #FF9F1A; outline-offset: 2px; }
 `;
 
+/**
+ * Em desenvolvimento o pacote tem sempre o mesmo nome, e o cache do service
+ * worker prenderia a pessoa numa versão antiga. Aqui ele é removido, junto do
+ * que guardou, e a página recarrega uma vez. Os dados do app não são tocados.
+ */
+const limpeza = `
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(async function (registros) {
+      if (!registros.length) return;
+      await Promise.all(registros.map(function (r) { return r.unregister(); }));
+      var nomes = await caches.keys();
+      await Promise.all(nomes.filter(function (n) { return n.startsWith('stayon-'); }).map(function (n) { return caches.delete(n); }));
+      location.reload();
+    }).catch(function () {});
+  }
+`;
+
 /** O registro fica inline porque precisa rodar antes do pacote principal. */
 const registro = `
   if ('serviceWorker' in navigator) {
@@ -48,7 +65,7 @@ export default function Html({ children }: PropsWithChildren) {
 
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: fundo }} />
-        <script dangerouslySetInnerHTML={{ __html: registro }} />
+        <script dangerouslySetInnerHTML={{ __html: __DEV__ ? limpeza : registro }} />
       </head>
       <body>{children}</body>
     </html>

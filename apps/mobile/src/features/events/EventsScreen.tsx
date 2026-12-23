@@ -9,7 +9,7 @@ import {
   ListRow,
   Screen,
   ScreenHeader,
-  SectionHeader,
+  SectionCard,
 } from '@/components';
 import { monthOf, shiftMonth } from '@/domain/calendar';
 import { filterEvents, markedDates, type CalendarEvent, type EventCategory } from '@/domain/event';
@@ -98,7 +98,7 @@ export function EventsScreen() {
       <Button
         label="Novo compromisso"
         onPress={() => openSheet()}
-        trailing={<Icon name="plus" size={16} strokeWidth={2} color={colors.onLight} />}
+        trailing={<Icon name="plus" size={16} strokeWidth={2} color={colors.text} />}
         style={styles.newEvent}
       />
 
@@ -138,42 +138,44 @@ export function EventsScreen() {
         </View>
       ) : null}
 
-      <ListRow
-        title="Feriados nacionais"
-        subtitle="Consulte os feriados do ano"
-        onPress={() => router.push('/feriados')}
-        leading={<Icon name="calendar" size={20} strokeWidth={1.6} color={colors.text} />}
-        trailing={<Icon name="chevronRight" size={18} strokeWidth={1.6} color={colors.textDim} />}
-      />
-
-      <SectionHeader title="Próximos" style={styles.sectionHeader} />
-
-      {events.length === 0 ? (
-        <EmptyState
-          icon="calendar"
-          title="Agenda limpa"
-          description="Escolha um dia no calendário e toque em Novo compromisso."
+      <SectionCard rows>
+        <ListRow
+          title="Feriados nacionais"
+          subtitle="Consulte os feriados do ano"
+          onPress={() => router.push('/feriados')}
+          leading={<Icon name="calendar" size={20} strokeWidth={1.6} color={colors.text} />}
+          trailing={<Icon name="chevronRight" size={18} strokeWidth={1.6} color={colors.textDim} />}
         />
-      ) : visibleEvents.length === 0 ? (
-        <EmptyState
-          icon="calendar"
-          title="Sem compromissos futuros"
-          description="Escolha uma data para agendar ou revise os filtros."
-        />
-      ) : (
-        visibleEvents.map((event) => (
-          <EventRow
-            key={event.id}
-            event={event}
-            onEdit={() => openSheet(event)}
-            onRemove={() => handleRemove(event)}
+      </SectionCard>
+
+      <SectionCard title="Próximos" rows>
+
+        {events.length === 0 ? (
+          <EmptyState
+            icon="calendar"
+            title="Agenda limpa"
+            description="Escolha um dia no calendário e toque em Novo compromisso."
           />
-        ))
-      )}
+        ) : visibleEvents.length === 0 ? (
+          <EmptyState
+            icon="calendar"
+            title="Sem compromissos futuros"
+            description="Escolha uma data para agendar ou revise os filtros."
+          />
+        ) : (
+          visibleEvents.map((event) => (
+            <EventRow
+              key={event.id}
+              event={event}
+              onEdit={() => openSheet(event)}
+              onRemove={() => handleRemove(event)}
+            />
+          ))
+        )}
+      </SectionCard>
 
       {past.length > 0 && (
-        <>
-          <SectionHeader title="Anteriores" style={styles.sectionHeader} />
+        <SectionCard title="Anteriores" rows>
           {past.map((event) => (
             <EventRow
               key={event.id}
@@ -182,7 +184,7 @@ export function EventsScreen() {
               onRemove={() => handleRemove(event)}
             />
           ))}
-        </>
+        </SectionCard>
       )}
 
       <EventSheet
@@ -197,12 +199,9 @@ export function EventsScreen() {
 
 const styles = StyleSheet.create({
   newEvent: {
-    marginBottom: spacing.section,
+    marginBottom: spacing.screen,
   },
   block: {
-    marginBottom: spacing.section,
-  },
-  sectionHeader: {
-    marginBottom: spacing.md,
+    marginBottom: spacing.screen,
   },
 });

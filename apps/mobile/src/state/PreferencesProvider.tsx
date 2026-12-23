@@ -13,6 +13,8 @@ type PreferencesContextValue = {
   /** Falso até a leitura do disco terminar — evita piscar o onboarding. */
   hydrated: boolean;
   setName: (name: string) => void;
+  /** Guarda a foto do perfil; `undefined` volta às iniciais. */
+  setPhoto: (photo: string | undefined) => void;
   setFocusAreas: (areas: readonly string[]) => void;
   setInterventionLevel: (level: InterventionLevel) => void;
   setSessionMinutes: (minutes: number) => void;
@@ -30,6 +32,11 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
 
   const setName = useCallback(
     (name: string) => setValue((current) => ({ ...current, name })),
+    [setValue],
+  );
+
+  const setPhoto = useCallback(
+    (photo: string | undefined) => setValue((current) => ({ ...current, photo })),
     [setValue],
   );
 
@@ -66,6 +73,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       preferences,
       hydrated,
       setName,
+      setPhoto,
       setFocusAreas,
       setInterventionLevel,
       setSessionMinutes,
@@ -75,6 +83,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       preferences,
       hydrated,
       setName,
+      setPhoto,
       setFocusAreas,
       setInterventionLevel,
       setSessionMinutes,

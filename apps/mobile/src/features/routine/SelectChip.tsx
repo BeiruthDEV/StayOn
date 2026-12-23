@@ -50,9 +50,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.lg,
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radius.pill,
     backgroundColor: colors.surfaceRaised,
   },
   compact: {
@@ -62,7 +60,6 @@ const styles = StyleSheet.create({
   },
   selected: {
     backgroundColor: colors.fillLight,
-    borderColor: colors.fillLight,
   },
   disabled: {
     opacity: 0.35,

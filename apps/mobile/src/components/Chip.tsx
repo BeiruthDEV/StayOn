@@ -39,18 +39,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: spacing.sm,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xs,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     borderWidth: 1,
   },
   neutral: {
     backgroundColor: colors.surfaceRaised,
-    borderColor: colors.border,
+    borderColor: colors.transparent,
   },
   outline: {
     backgroundColor: colors.transparent,
-    borderColor: colors.borderStrong,
+    borderColor: colors.border,
   },
   danger: {
     backgroundColor: colors.dangerSurface,

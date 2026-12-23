@@ -10,10 +10,11 @@ type AppTextProps = {
   variant?: TextVariant;
   color?: TextColor;
   numberOfLines?: number;
+  adjustsFontSizeToFit?: boolean;
   /** Permite selecionar e copiar o texto. */
   selectable?: boolean;
   /** `alert` faz o leitor de tela anunciar o texto assim que ele aparece. */
-  accessibilityRole?: 'alert';
+  accessibilityRole?: 'alert' | 'header';
   style?: StyleProp<TextStyle>;
   children: React.ReactNode;
 };
@@ -23,6 +24,7 @@ export function AppText({
   variant = 'body',
   color = 'text',
   numberOfLines,
+  adjustsFontSizeToFit,
   selectable,
   accessibilityRole,
   style,
@@ -31,6 +33,7 @@ export function AppText({
   return (
     <Text
       numberOfLines={numberOfLines}
+      adjustsFontSizeToFit={adjustsFontSizeToFit}
       selectable={selectable}
       accessibilityRole={accessibilityRole}
       accessibilityLiveRegion={accessibilityRole === 'alert' ? 'polite' : undefined}

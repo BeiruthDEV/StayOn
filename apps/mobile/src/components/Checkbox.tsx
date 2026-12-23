@@ -5,27 +5,31 @@ import { colors, radius } from '@/theme';
 
 type CheckboxProps = {
   checked: boolean;
+  size?: number;
+  /** Contorno âmbar, para o item que está acontecendo agora. */
+  highlighted?: boolean;
 };
 
 /**
- * Indicador circular de conclusão (22px) usado em tarefas e hábitos.
+ * Indicador circular de conclusão usado em tarefas e hábitos.
  * Visual apenas — o toque e o papel de checkbox ficam na linha que o contém,
  * para o leitor de tela não encontrar um controle dentro de outro.
  */
-export function Checkbox({ checked }: CheckboxProps) {
+export function Checkbox({ checked, size = 22, highlighted = false }: CheckboxProps) {
   return (
-    <View style={[styles.box, checked ? styles.checked : styles.unchecked]}>
-      {checked ? <Icon name="check" size={13} strokeWidth={2.4} color={colors.onLight} /> : null}
+    <View style={[
+        styles.box,
+        { width: size, height: size },
+        checked ? styles.checked : styles.unchecked,
+        highlighted && !checked && styles.highlighted,
+      ]}>
+      {checked ? <Icon name="check" size={Math.round(size * 0.6)} strokeWidth={2.4} color={colors.onLight} /> : null}
     </View>
   );
 }
 
-const SIZE = 22;
-
 const styles = StyleSheet.create({
   box: {
-    width: SIZE,
-    height: SIZE,
     borderRadius: radius.pill,
     borderWidth: 1.5,
     alignItems: 'center',
@@ -34,6 +38,9 @@ const styles = StyleSheet.create({
   checked: {
     borderColor: colors.fillLight,
     backgroundColor: colors.fillLight,
+  },
+  highlighted: {
+    borderColor: colors.accent,
   },
   unchecked: {
     borderColor: colors.borderStrong,

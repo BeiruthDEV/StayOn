@@ -89,15 +89,15 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   input: {
-    height: 48,
+    height: 54,
     paddingHorizontal: spacing.xxl,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.transparent,
     backgroundColor: colors.surfaceRaised,
     color: colors.text,
     fontFamily: fontFamily.regular,
-    fontSize: 15,
+    fontSize: 16,
   },
   multiline: {
     height: 'auto',

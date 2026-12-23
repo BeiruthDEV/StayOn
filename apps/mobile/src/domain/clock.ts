@@ -46,14 +46,6 @@ export function longDateLabel(date: string): string {
   return `${weekday}, ${parsed.getDate()} de ${month}`;
 }
 
-/** Saudação conforme a hora: "Bom dia", "Boa tarde" ou "Boa noite". */
-export function greeting(now: Date = new Date()): string {
-  const hour = now.getHours();
-  if (hour < 12) return 'Bom dia';
-  if (hour < 18) return 'Boa tarde';
-  return 'Boa noite';
-}
-
 /** Desloca uma data em dias, devolvendo YYYY-MM-DD. */
 export function shiftDate(date: string, days: number): string {
   const parsed = new Date(`${date}T12:00:00`);

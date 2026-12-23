@@ -1,6 +1,6 @@
 import type { IconName } from '@/icons';
 
-import { currentTime, todayIso } from './clock';
+import { todayIso } from './clock';
 import { createId } from './id';
 
 /** Situação de um bloco na agenda do dia. */
@@ -19,6 +19,8 @@ export type TimeBlock = {
   icon: IconName;
   status: BlockStatus;
   date: string;
+  /** Prioridade encaixada neste bloco: concluir o bloco conclui as duas. */
+  taskId?: string;
 };
 
 /** Converte HH:MM em minutos desde a meia-noite. */
@@ -40,30 +42,9 @@ export function durationOf(block: TimeBlock): number {
   return toMinutes(block.end) - toMinutes(block.start);
 }
 
-/** Duração legível: "2h", "30m" ou "1h 30m". */
-export function durationLabel(block: TimeBlock): string {
-  const total = durationOf(block);
-  const hours = Math.floor(total / 60);
-  const minutes = total % 60;
-
-  if (hours === 0) return `${minutes}m`;
-  if (minutes === 0) return `${hours}h`;
-  return `${hours}h ${minutes}m`;
-}
-
-/** Linha de horário do bloco: "08:00 – 10:00 · 2h". */
-export function scheduleLabel(block: TimeBlock): string {
-  return `${block.start} – ${block.end} · ${durationLabel(block)}`;
-}
-
 /** Ordena os blocos pelo horário de início. */
 export function sortByStart(blocks: readonly TimeBlock[]): TimeBlock[] {
   return [...blocks].sort((a, b) => toMinutes(a.start) - toMinutes(b.start));
-}
-
-/** Primeiro bloco perdido do dia, se houver. */
-export function findMissed(blocks: readonly TimeBlock[]): TimeBlock | undefined {
-  return sortByStart(blocks).find((block) => block.status === 'missed');
 }
 
 /**
@@ -95,6 +76,7 @@ export function createBlock(
   end: string,
   tag: string,
   icon: IconName,
+  taskId?: string,
 ): TimeBlock {
   return {
     date: todayIso(),
@@ -105,6 +87,7 @@ export function createBlock(
     tag: tag.trim(),
     icon,
     status: 'upcoming',
+    ...(taskId === undefined ? {} : { taskId }),
   };
 }
 
@@ -132,11 +115,6 @@ export function completedBlocks(blocks: readonly TimeBlock[]): TimeBlock[] {
   return blocks.filter((block) => block.status === 'done');
 }
 
-/** Próximo bloco ainda não realizado. */
-export function nextBlock(blocks: readonly TimeBlock[], now = currentTime(), date = todayIso()): TimeBlock | undefined {
-  return sortByStart(blocks).find((block) => block.date === date && effectiveStatus(block, now) === 'upcoming');
-}
-
 export function canReschedule(block: TimeBlock, start: string): boolean {
   return isValidTime(start) && durationOf(block) > 0 && toMinutes(start) + durationOf(block) < 1440;
 }
@@ -162,11 +140,6 @@ export function withEffectiveStatus(
   now: string,
 ): TimeBlock[] {
   return blocks.map((block) => ({ ...block, status: effectiveStatus(block, now) }));
-}
-
-/** Horário sugerido para remarcar: a próxima hora cheia depois de agora. */
-export function suggestNewStart(now: string): string {
-  return toTime((Math.floor(toMinutes(now) / 60) + 1) * 60);
 }
 
 const TAG_ICONS: readonly (readonly [string, IconName])[] = [

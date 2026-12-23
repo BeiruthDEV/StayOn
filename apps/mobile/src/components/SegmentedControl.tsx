@@ -10,7 +10,7 @@ type SegmentedControlProps<T extends string> = {
   onChange: (option: T) => void;
 };
 
-/** Alternador de dois ou três segmentos — o seletor Dia/Semana do protótipo. */
+/** Alternador de dois ou três segmentos: o escolhido vira uma pílula branca. */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -29,7 +29,7 @@ export function SegmentedControl<T extends string>({
             aria-selected={selected}
             style={[styles.segment, selected && styles.segmentSelected]}
           >
-            <AppText variant="captionMedium" color={selected ? 'text' : 'textDim'}>
+            <AppText variant="captionMedium" color={selected ? 'onLight' : 'textDim'}>
               {option}
             </AppText>
           </Pressable>
@@ -43,19 +43,14 @@ const styles = StyleSheet.create({
   track: {
     flexDirection: 'row',
     alignSelf: 'flex-start',
-    padding: 3,
-    gap: 3,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    gap: spacing.xs,
   },
   segment: {
     paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.md,
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
   },
   segmentSelected: {
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.fillLight,
   },
 });

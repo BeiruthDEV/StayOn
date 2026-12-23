@@ -1,159 +1,193 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 
-import { AppText, Button, Card, ListRow, OptionPicker, TextField } from '@/components';
-import { scheduleLabel, type TimeBlock } from '@/domain/timeBlock';
+import { AppText, Button } from '@/components';
+import { MAX_MINUTES, MIN_MINUTES, isValidDuration } from '@/domain/focusSession';
+import { toMinutes, toTime } from '@/domain/timeBlock';
 import { Icon } from '@/icons';
-import { colors, motion, spacing } from '@/theme';
+import { colors, fontFamily, motion, spacing } from '@/theme';
 
-/** Durações oferecidas de atalho. */
-const DURATIONS = ['15', '25', '45', '60'] as const;
+import { BlockingCard } from './BlockingCard';
+import { TimeRuler } from './TimeRuler';
+
+const CHEVRON = 20;
 
 type SessionSetupProps = {
-  label: string;
-  onChangeLabel: (label: string) => void;
-  minutes: string;
-  onChangeMinutes: (minutes: string) => void;
-  /** Mensagem de erro do campo de duração. */
-  error?: string | undefined;
-  /** Iniciar bloco da agenda, oferecido como atalho. */
-  block?: TimeBlock | undefined;
-  onUseBlock: (block: TimeBlock) => void;
+  /** Qual sessão do dia será esta. */
+  ordinal: number;
+  /** No que focar. Ausente enquanto nada foi escolhido. */
+  title: string | undefined;
+  /** De onde veio o título, ou o que fazer sem ele. */
+  detail: string;
+  onOpenSubject: () => void;
+  minutes: number;
+  onChangeMinutes: (minutes: number) => void;
+  /** Hora atual, HH:MM. */
+  time: string;
   onStart: () => void;
-  /** Sessões já registradas hoje. */
-  todayCount: number;
-  /** Quantos aplicativos ficam barrados durante a sessão. */
-  blockedCount: number;
   /** Ausente onde o bloqueio não existe, como na versão web. */
   onOpenBlocked?: (() => void) | undefined;
 };
 
-/** Passo anterior ao cronômetro: escolher o que focar e por quanto tempo. */
+/** Passo anterior ao cronômetro. Já abre pronto: só falta começar. */
 export function SessionSetup({
-  label,
-  onChangeLabel,
+  ordinal,
+  title,
+  detail,
+  onOpenSubject,
   minutes,
   onChangeMinutes,
-  error,
-  block,
-  onUseBlock,
+  time,
   onStart,
-  todayCount,
-  blockedCount,
   onOpenBlocked,
 }: SessionSetupProps) {
+  const { width, height } = useWindowDimensions();
+  // Em celular baixo tudo aperta, para o botão de começar caber sem rolar.
+  const compact = height < 700;
+  // Existe só enquanto a pessoa digita; fora disso vale `minutes`.
+  const [typed, setTyped] = useState<string | undefined>(undefined);
+  const invalid = typed !== undefined && !isValidDuration(Number(typed));
+
+  const text = typed ?? String(minutes);
+  const size =
+    Math.max(96, Math.min(width * 0.5, height * (compact ? 0.17 : 0.23), 230)) * (text.length > 2 ? 0.8 : 1);
+  const endsAt = toTime(toMinutes(time) + minutes);
+
+  const type = (value: string) => {
+    const digits = value.replace(/\D/g, '');
+    setTyped(digits);
+    if (isValidDuration(Number(digits))) onChangeMinutes(Number(digits));
+  };
+
   return (
     <>
-      <AppText variant="display" style={styles.title}>
-        Nova sessão
-      </AppText>
-      <AppText variant="supporting" color="textMuted" style={styles.subtitle}>
-        {todayCount === 0
-          ? 'Nenhuma sessão hoje ainda.'
-          : `${todayCount} ${todayCount === 1 ? 'sessão registrada' : 'sessões registradas'} hoje.`}
+      <AppText variant="supporting" color="textMuted" style={[styles.header, compact && styles.headerCompact]}>
+        {ordinal}ª sessão de hoje
       </AppText>
 
-      <TextField
-        label="No que você vai focar"
-        value={label}
-        onChangeText={onChangeLabel}
-        placeholder="Estudar Spring Boot"
-        maxLength={60}
-      />
-
-      <OptionPicker
-        label="Duração"
-        options={DURATIONS.map((value) => ({ value, label: `${value} min` }))}
-        value={minutes}
-        onChange={onChangeMinutes}
-      />
-
-      <TextField
-        label="Ou outro tempo, em minutos"
-        value={minutes}
-        onChangeText={onChangeMinutes}
-        placeholder="45"
-        error={error}
-        keyboardType="number-pad"
-        maxLength={3}
-      />
-
-      <Button
-        label="Começar sessão"
-        onPress={onStart}
-        trailing={<Icon name="play" size={16} strokeWidth={1.8} color={colors.onLight} />}
-      />
-
-      {onOpenBlocked ? (
-        <ListRow
-          title="Apps bloqueados"
-          subtitle={
-            blockedCount === 0
-              ? 'Só cronômetro · configurar bloqueio'
-              : `${blockedCount} ${blockedCount === 1 ? 'aplicativo' : 'aplicativos'} durante a sessão`
-          }
-          onPress={onOpenBlocked}
-          leading={<Icon name="ban" size={20} strokeWidth={1.6} color={colors.textMuted} />}
-          trailing={<Icon name="chevronRight" size={18} strokeWidth={1.6} color={colors.textDim} />}
-          style={styles.blockedRow}
-        />
-      ) : null}
-
-      {block ? (
-        <View style={styles.blockArea}>
-          <AppText variant="overlineSmall" color="textDim" style={styles.blockTitle}>
-            Iniciar bloco da agenda
-          </AppText>
-
-          <Pressable
-            onPress={() => onUseBlock(block)}
-            accessibilityRole="button"
-            style={({ pressed }) => pressed && styles.pressed}
+      <Pressable
+        onPress={onOpenSubject}
+        accessibilityRole="button"
+        accessibilityLabel={title === undefined ? `No que focar? ${detail}` : `${title}, ${detail}. Trocar`}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <View style={styles.subject}>
+          <AppText
+            variant="display"
+            color={title === undefined ? 'textMuted' : 'text'}
+            numberOfLines={compact ? 1 : 2}
+            style={styles.title}
           >
-            <Card>
-              <View style={styles.blockRow}>
-                <Icon name={block.icon} size={20} strokeWidth={1.6} color={colors.textMuted} />
-                <View style={styles.blockText}>
-                  <AppText variant="bodyStrong" numberOfLines={1}>
-                    {block.title}
-                  </AppText>
-                  <AppText variant="caption" color="textDim">
-                    {scheduleLabel(block)}
-                  </AppText>
-                </View>
-                <Icon name="arrowRight" size={18} strokeWidth={1.6} color={colors.textDim} />
-              </View>
-            </Card>
-          </Pressable>
+            {title ?? 'No que focar?'}
+          </AppText>
+          <Icon name="chevronRight" size={CHEVRON} strokeWidth={1.8} color={colors.textDim} />
         </View>
-      ) : null}
+        <AppText variant="supporting" color="textMuted" style={styles.detail}>
+          {detail}
+        </AppText>
+      </Pressable>
+
+      {/* O número e a régua que o muda andam juntos. */}
+      <View style={[styles.duration, compact && styles.durationCompact]}>
+        <View style={styles.time}>
+          <TextInput
+            value={text}
+            onChangeText={type}
+            onBlur={() => {
+              if (!invalid) setTyped(undefined);
+            }}
+            keyboardType="number-pad"
+            maxLength={3}
+            selectTextOnFocus
+            selectionColor={colors.accent}
+            allowFontScaling={false}
+            accessibilityLabel="Tempo da sessão, em minutos"
+            style={[styles.number, { height: size * 0.98, fontSize: size, letterSpacing: size * -0.045 }]}
+          />
+          {invalid ? (
+            <AppText variant="supporting" color="danger" accessibilityRole="alert">
+              Escolha entre {MIN_MINUTES} e {MAX_MINUTES} minutos
+            </AppText>
+          ) : (
+            <AppText variant="supporting" color="textMuted">
+              {minutes === 1 ? 'minuto' : 'minutos'} · termina às{' '}
+              <AppText variant="supportingStrong">{endsAt}</AppText>
+            </AppText>
+          )}
+        </View>
+
+        <TimeRuler
+          minutes={minutes}
+          onChange={(next) => {
+            setTyped(undefined);
+            onChangeMinutes(next);
+          }}
+        />
+      </View>
+
+      <View style={[styles.footer, compact && styles.footerCompact]}>
+        {onOpenBlocked ? <BlockingCard endsAt={endsAt} onPress={onOpenBlocked} /> : null}
+        <Button label="Começar" onPress={onStart} disabled={invalid} />
+      </View>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  blockedRow: {
-    marginTop: spacing.section,
+  header: {
+    minHeight: 44,
+    paddingTop: spacing.md,
+    textAlign: 'center',
   },
-  title: {
-    marginBottom: spacing.xs,
+  headerCompact: {
+    minHeight: 32,
+    paddingTop: 0,
   },
-  subtitle: {
-    marginBottom: spacing.section,
-  },
-  blockArea: {
-    marginTop: spacing.section,
-  },
-  blockTitle: {
-    marginBottom: spacing.lg,
-  },
-  blockRow: {
+  subject: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xl,
+    justifyContent: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
+    // Compensa a seta: quem fica no centro é o texto.
+    paddingLeft: CHEVRON + spacing.sm,
   },
-  blockText: {
-    flex: 1,
-    minWidth: 0,
+  title: {
+    flexShrink: 1,
+    textAlign: 'center',
+  },
+  detail: {
+    textAlign: 'center',
+  },
+  duration: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    gap: spacing.section,
+    paddingTop: spacing.section,
+  },
+  durationCompact: {
+    gap: spacing.xs,
+    paddingTop: spacing.md,
+  },
+  time: {
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  number: {
+    width: '100%',
+    padding: 0,
+    textAlign: 'center',
+    color: colors.text,
+    fontFamily: fontFamily.light,
+    fontVariant: ['tabular-nums'],
+  },
+  footer: {
+    gap: spacing.xl,
+    marginTop: spacing.section,
+  },
+  footerCompact: {
+    gap: spacing.md,
+    marginTop: 0,
   },
   pressed: {
     opacity: motion.pressedOpacity,

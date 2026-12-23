@@ -23,6 +23,8 @@ type BlockedAppsContextValue = {
   openSettings: () => void;
   /** Aplicativos que a pessoa pode escolher, em ordem alfabética. */
   listApps: () => Promise<readonly InstalledApp[]>;
+  /** Ícone real do aplicativo, como imagem, ou null se não houver. */
+  loadIcon: (packageName: string) => Promise<string | null>;
   /** Entra ou sai da lista de bloqueio. */
   toggle: (packageName: string) => void;
   /**
@@ -104,6 +106,20 @@ export function BlockedAppsProvider({ children }: { children: React.ReactNode })
     [consent],
   );
 
+  // O ícone não muda enquanto o app está aberto: cada um é pedido uma vez só.
+  const [icons] = useState(() => new Map<string, Promise<string | null>>());
+  const loadIcon = useCallback(
+    (packageName: string) => {
+      if (!consent || !StayOnBlocker) return Promise.resolve(null);
+      const known = icons.get(packageName);
+      if (known) return known;
+      const icon = StayOnBlocker.getAppIcon(packageName).catch(() => null);
+      icons.set(packageName, icon);
+      return icon;
+    },
+    [consent, icons],
+  );
+
   const value = useMemo(
     () => ({
       packages, consent, enabled, setConsent,
@@ -111,11 +127,12 @@ export function BlockedAppsProvider({ children }: { children: React.ReactNode })
       hasPermission,
       openSettings,
       listApps,
+      loadIcon,
       toggle,
       startBlocking,
       stopBlocking,
     }),
-    [packages, consent, enabled, setConsent, hasPermission, openSettings, listApps, toggle, startBlocking, stopBlocking],
+    [packages, consent, enabled, setConsent, hasPermission, openSettings, listApps, loadIcon, toggle, startBlocking, stopBlocking],
   );
 
   return <BlockedAppsContext.Provider value={value}>{children}</BlockedAppsContext.Provider>;

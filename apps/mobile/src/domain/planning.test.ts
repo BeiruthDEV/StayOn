@@ -3,8 +3,7 @@ import { it } from 'node:test';
 import { buildMonthGrid, monthOf, shiftMonth } from './calendar';
 import { createHabit, habitOn, setHabitDone, togglePaused } from './habit';
 import { tasksOn } from './task';
-import { createBlock, nextBlock, durationOf, rescheduleBlock } from './timeBlock';
-import { buildWeeklyReview } from './weeklyReview';
+import { createBlock, durationOf, rescheduleBlock } from './timeBlock';
 
 it('inclui cada dia uma vez, mesmo em fevereiro bissexto e em meses de seis linhas', () => {
   for (const year of [2026, 2027, 2028]) {
@@ -41,12 +40,8 @@ it('mantém tarefas pendentes e separa dias de conclusão', () => {
   assert.deepEqual(tasksOn([old, open], '2026-12-24'), [open]);
 });
 
-it('não sugere um bloco perdido e não permite remarcação com duração negativa', () => {
+it('não permite remarcação com duração negativa', () => {
   const block = createBlock('Ler', '08:00', '10:00', '', 'clock');
-  assert.equal(nextBlock([block], '11:00'), undefined);
-  assert.equal(nextBlock([block], '09:00'), block);
   assert.deepEqual(rescheduleBlock([block], block.id, '23:00'), [block]);
   assert.equal(durationOf(rescheduleBlock([block], block.id, '11:00')[0]!), 120);
-  assert.equal(buildWeeklyReview([], [block], ['2000-01-01']).blocksTotal, 0);
-  assert.equal(buildWeeklyReview([], [block], [block.date]).blocksTotal, 1);
 });

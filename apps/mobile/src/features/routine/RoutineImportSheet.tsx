@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { AppText, Button, SegmentedControl, Sheet, TextField } from '@/components';
+import { AppText, Button, ListRow, SectionCard, SegmentedControl, Sheet, TextField } from '@/components';
 import { importConflicts, itemsForWeekday, parseRoutineText, weekdayShort, WEEK_ORDER } from '@/domain/routine';
 import { Icon } from '@/icons';
 import { useRoutine, useToast } from '@/state';
-import { colors, motion, radius, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 import { pickRoutineFile } from './readRoutineFile';
 
@@ -35,7 +35,8 @@ export function RoutineImportSheet({ visible, onClose }: RoutineImportSheetProps
   const [source, setSource] = useState<string | undefined>(undefined);
   const [reading, setReading] = useState(false);
   const [fileError, setFileError] = useState<string | undefined>(undefined);
-  const [showHelp, setShowHelp] = useState(false);
+  /** O campo de texto está aberto, para colar ou corrigir. */
+  const [writing, setWriting] = useState(false);
   const [mode, setMode] = useState<(typeof MODES)[number]>('Substituir');
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export function RoutineImportSheet({ visible, onClose }: RoutineImportSheetProps
     setText('');
     setSource(undefined);
     setFileError(undefined);
-    setShowHelp(false);
+    setWriting(false);
     setMode('Substituir');
   }, [visible]);
 
@@ -76,49 +77,61 @@ export function RoutineImportSheet({ visible, onClose }: RoutineImportSheetProps
     onClose();
   };
 
+  const chevron = <Icon name="chevronRight" size={16} strokeWidth={1.8} color={colors.textDim} />;
+  const filled = text.trim() !== '';
+  // Com algo a corrigir, o texto aparece mesmo quando veio de um arquivo.
+  const editing = writing || (filled && (found.length === 0 || parsed.errors.length > 0 || conflicts.length > 0));
+
   return (
     <Sheet
       visible={visible}
       title="Importar rotina"
       onClose={onClose}
       footer={
-        <Button
-          label={
-            conflicts.length ? 'Corrija os horários sobrepostos' :
-            found.length > 0
-              ? `Importar ${found.length} ${found.length === 1 ? 'bloco' : 'blocos'}`
-              : 'Escolha um arquivo ou cole o texto'
-          }
-          onPress={handleImport}
-          disabled={found.length === 0 || conflicts.length > 0 || reading}
-        />
+        filled ? (
+          <Button
+            label={
+              conflicts.length > 0
+                ? 'Corrija os horários sobrepostos'
+                : found.length > 0
+                  ? `Importar ${found.length} ${found.length === 1 ? 'bloco' : 'blocos'}`
+                  : 'Importar'
+            }
+            onPress={handleImport}
+            disabled={found.length === 0 || conflicts.length > 0 || reading}
+          />
+        ) : undefined
       }
     >
-      <AppText variant="supporting" color="textMuted" style={styles.intro}>
-        Traga a rotina de um arquivo ou cole o texto. Nada é salvo antes de você conferir a prévia.
-      </AppText>
-
-      <Pressable
-        onPress={handlePick}
-        disabled={reading}
-        accessibilityRole="button"
-        accessibilityLabel="Escolher arquivo TXT ou PDF"
-        style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
-      >
-        {reading ? (
-          <ActivityIndicator color={colors.text} />
-        ) : (
-          <Icon name="book" size={20} color={colors.text} />
-        )}
-        <View style={styles.tileText}>
-          <AppText variant="bodyStrong">
-            {reading ? 'Lendo o arquivo…' : 'Escolher arquivo'}
-          </AppText>
+      {filled || writing ? null : (
+        <>
+          <SectionCard rows>
+            <ListRow
+              title={reading ? 'Lendo o arquivo…' : 'Escolher arquivo'}
+              subtitle="PDF ou TXT"
+              onPress={handlePick}
+              leading={
+                reading ? (
+                  <ActivityIndicator color={colors.text} />
+                ) : (
+                  <Icon name="book" size={20} strokeWidth={1.6} color={colors.textMuted} />
+                )
+              }
+              trailing={chevron}
+            />
+            <ListRow
+              title="Colar texto"
+              subtitle="De uma conversa ou anotação"
+              onPress={() => setWriting(true)}
+              leading={<Icon name="edit" size={20} strokeWidth={1.6} color={colors.textMuted} />}
+              trailing={chevron}
+            />
+          </SectionCard>
           <AppText variant="caption" color="textDim">
-            {source ? `Lido: ${source}` : 'TXT ou PDF com a rotina escrita'}
+            Você confere tudo antes de salvar.
           </AppText>
-        </View>
-      </Pressable>
+        </>
+      )}
 
       {fileError ? (
         <AppText variant="caption" color="danger" accessibilityRole="alert" style={styles.fileError}>
@@ -126,59 +139,67 @@ export function RoutineImportSheet({ visible, onClose }: RoutineImportSheetProps
         </AppText>
       ) : null}
 
-      <Pressable
-        onPress={() => setShowHelp(!showHelp)}
-        accessibilityRole="button"
-        aria-expanded={showHelp}
-        style={styles.helpToggle}
-      >
-        <Icon name="info" size={16} color={colors.textDim} />
-        <AppText variant="captionMedium" color="textDim">
-          {showHelp ? 'Esconder exemplo' : 'Como escrever a rotina'}
-        </AppText>
-      </Pressable>
-
-      {showHelp ? (
-        <View style={styles.help}>
-          <AppText variant="caption" color="textMuted">
-            Um bloco por linha: dia, horário de início e fim e o nome. A área é opcional e vem antes
-            de uma barra {'"|"'}. Linhas sem dia e horário, como títulos, são puladas.
-          </AppText>
-          <AppText variant="caption" color="text" selectable style={styles.example}>
-            {EXAMPLE}
-          </AppText>
-        </View>
+      {editing ? (
+        <TextField
+          label="Um bloco por linha: dia, horário e nome"
+          value={text}
+          onChangeText={(next) => {
+            setText(next);
+            // Continua aberto quando o último erro é corrigido.
+            setWriting(true);
+          }}
+          placeholder={EXAMPLE}
+          multiline
+        />
       ) : null}
 
-      <TextField
-        label={source ? 'Texto do arquivo (dá para corrigir aqui)' : 'Ou cole o texto aqui'}
-        value={text}
-        onChangeText={setText}
-        placeholder={EXAMPLE}
-        multiline
-      />
-
-      {text.trim() !== '' ? (
+      {filled ? (
         <View style={styles.preview}>
-          <AppText variant="sectionTitle">
-            {found.length > 0
-              ? `${found.length} ${found.length === 1 ? 'bloco' : 'blocos'} em ${daysWithItems.length} ${daysWithItems.length === 1 ? 'dia' : 'dias'}`
-              : 'Nenhum bloco encontrado ainda'}
-          </AppText>
-
-          {daysWithItems.map((day) => (
-            <View key={day} style={styles.day}>
-              <AppText variant="captionStrong" color="text">
-                {weekdayShort(day)} · {itemsForWeekday(found, day).length}
+          <View style={styles.summary}>
+            <AppText variant="title">
+              {found.length > 0
+                ? `${found.length} ${found.length === 1 ? 'bloco' : 'blocos'} em ${daysWithItems.length} ${daysWithItems.length === 1 ? 'dia' : 'dias'}`
+                : 'Nenhum bloco encontrado ainda'}
+            </AppText>
+            {source ? (
+              <AppText variant="caption" color="textDim" numberOfLines={1}>
+                {source}
               </AppText>
-              {itemsForWeekday(found, day).map((item) => (
-                <AppText key={item.id} variant="caption" color="textMuted" numberOfLines={1}>
-                  {item.start}–{item.end} {item.title}
-                  {item.tag !== 'Rotina' ? ` · ${item.tag}` : ''}
-                </AppText>
+            ) : null}
+          </View>
+
+          {found.length > 0 ? (
+            <SectionCard rows>
+              {daysWithItems.map((day) => (
+                <View key={day} style={styles.day}>
+                  <AppText variant="captionMedium" color="textMuted" style={styles.dayName}>
+                    {weekdayShort(day)}
+                  </AppText>
+                  <View style={styles.dayItems}>
+                    {itemsForWeekday(found, day).map((item) => (
+                      <View key={item.id} style={styles.item}>
+                        <AppText variant="supporting" style={styles.itemTitle}>
+                          {item.title}
+                          {item.tag === 'Rotina' ? null : (
+                            <AppText variant="supporting" color="textDim">
+                              {` · ${item.tag}`}
+                            </AppText>
+                          )}
+                        </AppText>
+                        <AppText variant="supporting" color="textDim">
+                          {item.start}–{item.end}
+                        </AppText>
+                      </View>
+                    ))}
+                  </View>
+                </View>
               ))}
-            </View>
-          ))}
+            </SectionCard>
+          ) : null}
+
+          {editing ? null : (
+            <Button label="Corrigir o texto" variant="ghost" onPress={() => setWriting(true)} />
+          )}
 
           {parsed.errors.length > 0 ? (
             <View style={styles.errors} accessibilityRole="alert">
@@ -236,49 +257,35 @@ export function RoutineImportSheet({ visible, onClose }: RoutineImportSheetProps
 }
 
 const styles = StyleSheet.create({
-  intro: {
-    marginBottom: spacing.xxl,
-  },
-  tile: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xl,
-    padding: spacing.xl,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surfaceRaised,
-  },
-  tileText: {
-    flex: 1,
-    minWidth: 0,
-    gap: spacing.xxs,
-  },
   fileError: {
     marginTop: spacing.md,
   },
-  helpToggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.xl,
-  },
-  help: {
-    gap: spacing.md,
-    marginBottom: spacing.xxl,
-    padding: spacing.xl,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-  },
-  example: {
-    lineHeight: 20,
-  },
   preview: {
     gap: spacing.xl,
-    marginBottom: spacing.xxl,
+    marginBottom: spacing.md,
+  },
+  summary: {
+    gap: spacing.xs,
   },
   day: {
-    gap: spacing.xxs,
+    flexDirection: 'row',
+    gap: spacing.xl,
+    paddingVertical: spacing.xl,
+  },
+  dayName: {
+    width: 32,
+    lineHeight: 22,
+  },
+  dayItems: {
+    flex: 1,
+    gap: spacing.sm,
+  },
+  item: {
+    flexDirection: 'row',
+    gap: spacing.lg,
+  },
+  itemTitle: {
+    flex: 1,
   },
   errors: {
     gap: spacing.md,
@@ -293,8 +300,5 @@ const styles = StyleSheet.create({
   },
   mode: {
     gap: spacing.md,
-  },
-  pressed: {
-    opacity: motion.pressedOpacity,
   },
 });

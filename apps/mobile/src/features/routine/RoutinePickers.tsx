@@ -7,7 +7,8 @@ import { spacing } from '@/theme';
 import { SelectChip } from './SelectChip';
 
 type DayPickerProps = {
-  label: string;
+  /** Ausente quando a linha que abre o seletor já diz o que ele é. */
+  label?: string;
   value: readonly Weekday[];
   onChange: (days: Weekday[]) => void;
   /** Vários dias de uma vez (criação) ou um só (edição). */
@@ -31,10 +32,12 @@ export function DayPicker({ label, value, onChange, multiple, error }: DayPicker
     days.length === value.length && days.every((day) => value.includes(day));
 
   return (
-    <View style={styles.field}>
-      <AppText variant="overlineSmall" color="textDim" style={styles.label}>
-        {label}
-      </AppText>
+    <View style={label === undefined ? undefined : styles.field}>
+      {label === undefined ? null : (
+        <AppText variant="overlineSmall" color="textDim" style={styles.label}>
+          {label}
+        </AppText>
+      )}
       <View style={styles.days}>
         {WEEK_ORDER.map((day) => (
           <View key={day} style={styles.day}>
@@ -95,11 +98,8 @@ export function TagPicker({
   const options = Array.from(new Set([...suggestions, ...DEFAULT_TAGS])).slice(0, 10);
 
   return (
-    <View style={styles.field}>
-      <AppText variant="overlineSmall" color="textDim" style={styles.label}>
-        Área
-      </AppText>
-      <View style={styles.shortcuts}>
+    <View>
+      <View style={styles.tags}>
         {options.map((tag) => (
           <SelectChip
             key={tag}
@@ -157,8 +157,14 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     marginTop: spacing.md,
   },
+  tags: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
   custom: {
     marginTop: spacing.xl,
+    marginBottom: -spacing.xxl,
   },
   helper: {
     marginTop: spacing.sm,

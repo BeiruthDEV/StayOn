@@ -1,75 +1,44 @@
 import { Tabs } from 'expo-router';
-import { StyleSheet, Text } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet } from 'react-native';
 
-import { Icon, type IconName } from '@/icons';
-import { colors, textVariants } from '@/theme';
+import { TabBarSpace } from '@/components';
+import { TabBar, type TabIconName } from '@/features/navigation';
+import { useTabBarHeight } from '@/hooks/useTabBarHeight';
+import { colors } from '@/theme';
 
-/** Abas da navegação inferior, na ordem definida para o produto. */
-const TABS: readonly { name: string; title: string; icon: IconName }[] = [
+/** Abas na ordem do produto. A última vira o botão redondo ao lado da barra. */
+const TABS: readonly { name: string; title: string; icon: TabIconName }[] = [
   { name: 'index', title: 'Início', icon: 'home' },
-  { name: 'routine', title: 'Rotina', icon: 'target' },
+  { name: 'routine', title: 'Rotina', icon: 'routine' },
   { name: 'planner', title: 'Planejar', icon: 'planner' },
   { name: 'focus', title: 'Foco', icon: 'focus' },
   { name: 'insights', title: 'Insights', icon: 'insights' },
   { name: 'profile', title: 'Perfil', icon: 'profile' },
 ];
 
-/** Altura que cabe ícone e rótulo sem cortar, fora a área do sistema. */
-const BAR_HEIGHT = 58;
+const ICONS = Object.fromEntries(TABS.map((tab) => [tab.name, tab.icon]));
 
 export default function TabsLayout() {
-  const insets = useSafeAreaInsets();
+  const tabBarHeight = useTabBarHeight();
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        sceneStyle: styles.scene,
-        tabBarStyle: [styles.tabBar, { height: BAR_HEIGHT + insets.bottom }],
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.textDim,
-      }}
-    >
-      {TABS.map((tab) => (
-        <Tabs.Screen
-          key={tab.name}
-          name={tab.name}
-          options={{
-            title: tab.title,
-            tabBarIcon: ({ color, focused }) => (
-              <Icon name={tab.icon} size={23} strokeWidth={focused ? 2 : 1.6} color={color} />
-            ),
-            tabBarLabel: ({ color, focused }) => (
-              <Text
-                style={[
-                  focused ? textVariants.tabLabelActive : textVariants.tabLabel,
-                  styles.label,
-                  { color },
-                ]}
-              >
-                {tab.title}
-              </Text>
-            ),
-          }}
-        />
-      ))}
-    </Tabs>
+    <TabBarSpace.Provider value={tabBarHeight}>
+      <Tabs
+        screenOptions={{ headerShown: false, sceneStyle: styles.scene }}
+        tabBar={({ state, descriptors, navigation }) => (
+          <TabBar state={state} descriptors={descriptors} navigation={navigation} icons={ICONS} />
+        )}
+      >
+        {TABS.map((tab) => (
+          <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title }} />
+        ))}
+      </Tabs>
+    </TabBarSpace.Provider>
   );
 }
 
 const styles = StyleSheet.create({
   scene: {
     backgroundColor: colors.background,
-  },
-  tabBar: {
-    backgroundColor: colors.background,
-    borderTopWidth: 1,
-    // Na web a biblioteca aplica `borderColor` direto no elemento.
-    borderColor: colors.border,
-    paddingTop: 2,
-  },
-  label: {
-    marginTop: 0,
   },
 });

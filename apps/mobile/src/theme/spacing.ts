@@ -9,5 +9,5 @@ export const spacing = {
   xxl: 16,
   /** Padding horizontal padrão das telas. */
   screen: 20,
-  section: 24,
+  section: 28,
 } as const;

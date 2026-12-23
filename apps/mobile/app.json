@@ -46,6 +46,14 @@
         }
       ],
       ["expo-secure-store", { "configureAndroidBackup": false }],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O StayOn usa a foto que você escolher no seu perfil, guardada só neste aparelho.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
       "./plugins/withRelease"
     ],
     "experiments": {

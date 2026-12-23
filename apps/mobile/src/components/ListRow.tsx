@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, motion } from '@/theme';
+import { motion } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -32,7 +32,7 @@ type ListRowProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Linha de lista com separador inferior — base das listas da Home. */
+/** Linha de lista. O fio entre as linhas é do cartão que as contém. */
 export function ListRow({
   title,
   onPress,
@@ -57,7 +57,7 @@ export function ListRow({
       aria-checked={checked}
       style={({ pressed }) => [
         styles.row,
-        beside ? styles.rowBeside : styles.rowAlone,
+        beside && styles.rowBeside,
         muted && styles.muted,
         pressed && styles.pressed,
         !beside && style,
@@ -98,12 +98,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    paddingVertical: 14,
-  },
-  rowAlone: {
-    paddingHorizontal: 2,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.hairline,
+    paddingVertical: 17,
   },
   rowBeside: {
     flex: 1,
@@ -113,9 +108,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 13,
-    paddingHorizontal: 2,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.hairline,
   },
   content: {
     flex: 1,

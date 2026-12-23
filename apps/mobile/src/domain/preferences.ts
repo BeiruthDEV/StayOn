@@ -3,8 +3,10 @@ export type InterventionLevel = 'Suave' | 'Rígido';
 
 /** Preferências da pessoa, guardadas no aparelho. */
 export type Preferences = {
-  /** Nome usado na saudação da Home. */
+  /** Nome exibido no perfil. */
   name: string;
+  /** Foto do perfil em JPEG pequeno (data URI). Ausente mostra as iniciais. */
+  photo?: string | undefined;
   /** Áreas escolhidas na configuração inicial. */
   focusAreas: readonly string[];
   interventionLevel: InterventionLevel;
@@ -23,13 +25,8 @@ export const defaultPreferences: Preferences = {
   onboarded: false,
 };
 
-/** Primeiro nome, para a saudação. Vazio quando a pessoa não informou. */
-export function firstName(preferences: Preferences): string {
-  return preferences.name.trim().split(' ')[0] ?? '';
-}
-
 /** Iniciais exibidas no avatar do perfil. */
-export function initials(preferences: Preferences): string {
+export function initials(preferences: Pick<Preferences, 'name'>): string {
   const parts = preferences.name.trim().split(' ').filter((part) => part !== '');
   if (parts.length === 0) return '?';
 

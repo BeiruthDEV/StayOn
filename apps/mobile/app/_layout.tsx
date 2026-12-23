@@ -1,9 +1,11 @@
+import { DarkTheme, ThemeProvider } from '@react-navigation/native';
 import {
-  Geist_400Regular,
-  Geist_500Medium,
-  Geist_600SemiBold,
+  Outfit_300Light,
+  Outfit_400Regular,
+  Outfit_500Medium,
+  Outfit_600SemiBold,
   useFonts,
-} from '@expo-google-fonts/geist';
+} from '@expo-google-fonts/outfit';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -25,13 +27,20 @@ import {
 } from '@/state';
 import { colors } from '@/theme';
 
+/** Sem isto a navegação pinta de claro o que fica entre a tela e a barra de abas. */
+const navigationTheme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: colors.background, card: colors.background },
+};
+
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Geist_400Regular,
-    Geist_500Medium,
-    Geist_600SemiBold,
+    Outfit_300Light,
+    Outfit_400Regular,
+    Outfit_500Medium,
+    Outfit_600SemiBold,
   });
 
   if (!fontsLoaded && !fontError) {
@@ -52,7 +61,9 @@ export default function RootLayout() {
                       <BlockedAppsProvider>
                         <ToastProvider>
                           <FocusProvider>
-                            <Stack screenOptions={{ headerShown: false, contentStyle: styles.screen }} />
+                            <ThemeProvider value={navigationTheme}>
+                              <Stack screenOptions={{ headerShown: false, contentStyle: styles.screen }} />
+                            </ThemeProvider>
                           </FocusProvider>
                         </ToastProvider>
                       </BlockedAppsProvider>

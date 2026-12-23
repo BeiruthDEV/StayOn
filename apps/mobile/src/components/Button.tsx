@@ -1,22 +1,24 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, gradients, motion, radius, shadows } from '@/theme';
+import { colors, motion, radius } from '@/theme';
 
+import { AmberGlass } from './AmberGlass';
 import { AppText } from './AppText';
 
 type ButtonProps = {
   label: string;
   onPress: () => void;
   /**
-   * `primary` é a ação principal da tela, em âmbar — use uma por tela.
-   * `secondary` tem o mesmo tamanho, só com contorno.
+   * `primary` é a ação principal da tela, acesa em âmbar — use uma por tela.
+   * `secondary` tem o mesmo tamanho, em cinza translúcido.
    * `danger` confirma algo que não dá para desfazer.
    * `link` é texto âmbar que convida ao toque; `ghost` é texto neutro.
    */
   variant?: 'primary' | 'secondary' | 'danger' | 'link' | 'ghost';
   /** Ação ainda indisponível, ex.: formulário sem o que salvar. */
   disabled?: boolean;
+  /** Conteúdo à esquerda do rótulo (ícone). */
+  leading?: React.ReactNode;
   /** Conteúdo à direita do rótulo (ícone). */
   trailing?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -28,6 +30,7 @@ export function Button({
   onPress,
   variant = 'primary',
   disabled = false,
+  leading,
   trailing,
   style,
 }: ButtonProps) {
@@ -48,12 +51,12 @@ export function Button({
     );
   }
 
-  const highlighted = variant === 'primary' && !disabled;
   const content = (
     <View style={styles.content}>
+      {leading}
       <AppText
         variant="bodyStrong"
-        color={disabled ? 'textDim' : variant === 'secondary' ? 'text' : 'onLight'}
+        color={disabled ? 'textDim' : variant === 'danger' ? 'onLight' : 'text'}
       >
         {label}
       </AppText>
@@ -69,65 +72,49 @@ export function Button({
       accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.wrapper,
-        highlighted && shadows.cta,
         pressed && styles.pressedSolid,
         style,
       ]}
     >
-      {highlighted ? (
-        <LinearGradient colors={gradients.cta} style={[styles.surface, styles.primary]}>
-          {content}
-        </LinearGradient>
-      ) : (
-        <View
-          style={[
-            styles.surface,
-            variant === 'danger' && styles.danger,
-            variant === 'secondary' && styles.secondary,
-            disabled && styles.disabled,
-          ]}
-        >
-          {content}
-        </View>
-      )}
+      <View style={[styles.surface, styles[variant], disabled && styles.disabled]}>
+        {variant === 'primary' && !disabled ? <AmberGlass radius={HEIGHT / 2} /> : null}
+        {content}
+      </View>
     </Pressable>
   );
 }
+
+const HEIGHT = 54;
 
 /** Leva os botões só de texto até o alvo de toque mínimo recomendado. */
 const TEXT_HIT_SLOP = { top: 10, bottom: 10, left: 8, right: 8 } as const;
 
 const styles = StyleSheet.create({
   wrapper: {
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
   },
   surface: {
-    height: 50,
-    borderRadius: radius.md,
+    height: HEIGHT,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primary: {
-    borderTopWidth: 1,
-    borderTopColor: colors.accentHighlight,
-  },
+  // O fundo é o vidro âmbar.
+  primary: {},
   secondary: {
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceRaised,
   },
   danger: {
     backgroundColor: colors.dangerFill,
   },
   disabled: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.surface,
   },
   content: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 16,
+    paddingHorizontal: 22,
   },
   textOnly: {
     alignSelf: 'flex-start',

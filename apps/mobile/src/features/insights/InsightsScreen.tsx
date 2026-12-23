@@ -1,45 +1,77 @@
-import { useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Screen, ScreenHeader, SegmentedControl } from '@/components';
-import { useBlocks, useSessions, useTasks } from '@/state';
+import { AppText, Button, HeroTitle, Screen } from '@/components';
+import { rangeLabel, shiftDate, weekRange } from '@/domain/clock';
+import { dayName, daySentence, focusLabel } from '@/domain/focusSummary';
+import { focusByDay, sessionsOn, totalFocusSeconds } from '@/domain/session';
+import { useClock } from '@/hooks/useClock';
+import { useSessions } from '@/state';
 import { spacing } from '@/theme';
 
-import { TodayTab } from './TodayTab';
-import { WeekTab } from './WeekTab';
+import { DayBreakdown } from './DayBreakdown';
+import { WeekBars } from './WeekBars';
+import { WeekGoal } from './WeekGoal';
+import { WeekReflection } from './WeekReflection';
 
-const PERIODS = ['Hoje', 'Semana'] as const;
-
-/** Tela Insights: números do dia e o consolidado da semana, no mesmo lugar. */
+/**
+ * Tela Insights: quanto a pessoa focou. A semana fica em barras, e a barra
+ * tocada manda no número grande e no que aparece embaixo.
+ */
 export function InsightsScreen() {
+  const router = useRouter();
   const { sessions } = useSessions();
-  const { history: blocks } = useBlocks();
-  const { tasks } = useTasks();
+  const { today } = useClock();
+  const [selected, setSelected] = useState(today);
+  useEffect(() => setSelected(today), [today]);
 
-  const [period, setPeriod] = useState<(typeof PERIODS)[number]>('Hoje');
+  const { from, to } = weekRange(today);
+  const week = Array.from({ length: 7 }, (_, index) => shiftDate(from, index));
+  const days = focusByDay(sessions, week);
+  const day = sessionsOn(sessions, selected);
+  const first = sessions.length === 0;
 
   return (
-    <Screen bottomInset={spacing.section}>
-      <ScreenHeader
-        title="Seus números"
-        subtitle="Calculados a partir das suas sessões de foco."
-      />
+    <Screen glow={0.9} bottomInset={spacing.section}>
+      <AppText variant="supporting" color="textMuted" style={styles.header}>
+        {rangeLabel(from, to)}
+      </AppText>
 
-      <View style={styles.tabs}>
-        <SegmentedControl options={PERIODS} value={period} onChange={setPeriod} />
+      <HeroTitle max={52} tail={first ? 'Faça um foco.' : dayName(selected, today)}>
+        {first ? 'Nada ainda.' : focusLabel(totalFocusSeconds(day))}
+      </HeroTitle>
+      <AppText variant="supporting" color="textMuted" style={styles.sentence}>
+        {first ? 'Seu tempo aparece aqui.' : daySentence(sessions, week, selected, today)}
+      </AppText>
+
+      <View style={styles.chart}>
+        <WeekBars days={days} selected={first ? '' : selected} today={today} onSelect={setSelected} />
       </View>
 
-      {period === 'Hoje' ? (
-        <TodayTab sessions={sessions} doneTasks={tasks.filter((task) => task.done).length} />
+      {first ? (
+        <Button label="Começar a focar" onPress={() => router.navigate('/focus')} />
       ) : (
-        <WeekTab sessions={sessions} blocks={blocks} />
+        <>
+          <DayBreakdown sessions={day} />
+          <WeekGoal seconds={days.reduce((total, item) => total + item.seconds, 0)} />
+          <WeekReflection week={from} />
+        </>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  tabs: {
+  header: {
+    minHeight: 32,
+    marginBottom: spacing.lg,
+  },
+  sentence: {
+    marginTop: spacing.xl,
+  },
+  chart: {
+    marginTop: spacing.section,
     marginBottom: spacing.section,
   },
 });

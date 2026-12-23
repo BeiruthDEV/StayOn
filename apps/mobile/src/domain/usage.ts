@@ -15,9 +15,3 @@ export function durationLabel(seconds: number): string {
   if (minutes === 0) return `${hours}h`;
   return `${hours}h ${minutes}m`;
 }
-
-/** Variação com sinal, ex.: "+12m" ou "-45s". */
-export function signedDurationLabel(seconds: number): string {
-  const sign = seconds >= 0 ? '+' : '-';
-  return `${sign}${durationLabel(Math.abs(seconds))}`;
-}

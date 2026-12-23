@@ -52,15 +52,6 @@ export function completedCount(sessions: readonly FocusSessionRecord[]): number 
   return sessions.filter((session) => session.outcome === 'completed').length;
 }
 
-/**
- * Percentual de sessões levadas até o fim, de 0 a 100.
- * Sem sessões registradas, devolve 0.
- */
-export function completionRate(sessions: readonly FocusSessionRecord[]): number {
-  if (sessions.length === 0) return 0;
-  return Math.round((100 * completedCount(sessions)) / sessions.length);
-}
-
 /** Uma barra do gráfico de foco por dia. */
 export type DailyFocus = {
   /** Data no formato YYYY-MM-DD. */

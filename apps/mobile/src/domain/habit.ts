@@ -48,11 +48,6 @@ export function toggleHabitDone(habits: readonly Habit[], id: string, date = tod
   return setHabitDone(habits, id, !habit?.completedDates?.includes(date), date);
 }
 
-/** Hábitos ativos exibidos na Home — o protótipo mostra os dois primeiros. */
-export function habitsForToday(habits: readonly Habit[], limit = 2): Habit[] {
-  return habits.filter((habit) => !habit.paused).slice(0, limit);
-}
-
 /** Cria um hábito a partir do que foi digitado. */
 export function createHabit(name: string, goal: string): Habit {
   return {

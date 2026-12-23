@@ -2,9 +2,14 @@ package expo.modules.stayonblocker
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.provider.Settings
+import android.util.Base64
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.ByteArrayOutputStream
 
 /** O que o JavaScript enxerga do bloqueio de aplicativos. */
 class StayOnBlockerModule : Module() {
@@ -30,6 +35,11 @@ class StayOnBlockerModule : Module() {
       listarAplicativos()
     }
 
+    // Um ícone por vez: a tela pede só os que aparecem, e a lista abre na hora.
+    AsyncFunction("getAppIcon") { pacote: String ->
+      iconeDe(pacote)
+    }
+
     // O horário de término chega em milissegundos. Vem como Double porque é
     // assim que um número do JavaScript atravessa a ponte.
     Function("startBlocking") { pacotes: List<String>, terminaEm: Double, estrito: Boolean ->
@@ -45,6 +55,23 @@ class StayOnBlockerModule : Module() {
     Function("isBlocking") {
       BlockerState.isActive(context)
     }
+  }
+
+  /** Ícone do aplicativo como o sistema o desenha, em PNG (data URI). */
+  private fun iconeDe(pacote: String): String? {
+    val icone = try {
+      context.packageManager.getApplicationIcon(pacote)
+    } catch (_: PackageManager.NameNotFoundException) {
+      return null
+    }
+    val bitmap = Bitmap.createBitmap(LADO_ICONE, LADO_ICONE, Bitmap.Config.ARGB_8888)
+    icone.setBounds(0, 0, LADO_ICONE, LADO_ICONE)
+    icone.draw(Canvas(bitmap))
+
+    val png = ByteArrayOutputStream()
+    bitmap.compress(Bitmap.CompressFormat.PNG, 100, png)
+    bitmap.recycle()
+    return "data:image/png;base64," + Base64.encodeToString(png.toByteArray(), Base64.NO_WRAP)
   }
 
   // Protege a saída da sessão, a tela inicial e o telefone, inclusive em seleções antigas.
@@ -82,5 +109,10 @@ class StayOnBlockerModule : Module() {
       .distinctBy { it.packageName }
       .map { mapOf("packageName" to it.packageName, "label" to pm.getApplicationLabel(it).toString()) }
       .sortedBy { it.getValue("label").lowercase() }
+  }
+
+  private companion object {
+    /** Nítido no tamanho em que a lista mostra, mesmo em telas densas. */
+    const val LADO_ICONE = 120
   }
 }

@@ -1,23 +1,33 @@
-import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable } from 'react-native';
 
-import { AppText, Checkbox, EmptyState, ListRow, SectionHeader } from '@/components';
+import { AppText, Checkbox, EmptyState, IconButton, ListRow, SectionCard } from '@/components';
 import type { Task } from '@/domain/task';
 
 type PriorityListProps = {
   tasks: readonly Task[];
   onToggleTask: (task: Task) => void;
+  onOpenTask: (task: Task) => void;
+  onNewTask: () => void;
   /** Abre o formulário de edição — disparado pelo toque longo. */
   onEditTask: (task: Task) => void;
 };
 
 /** Seção "Prioridades" com as tarefas do dia. */
-export function PriorityList({ tasks, onToggleTask, onEditTask }: PriorityListProps) {
-  const router = useRouter();
-
+export function PriorityList({
+  tasks,
+  onToggleTask,
+  onOpenTask,
+  onNewTask,
+  onEditTask,
+}: PriorityListProps) {
   return (
-    <View>
-      <SectionHeader title="Prioridades" style={styles.header} />
+    <SectionCard
+      title="Prioridades"
+      rows
+      action={
+        <IconButton name="plus" variant="soft" onPress={onNewTask} accessibilityLabel="Nova tarefa" />
+      }
+    >
       {tasks.length === 0 ? (
         <EmptyState
           icon="check"
@@ -32,7 +42,7 @@ export function PriorityList({ tasks, onToggleTask, onEditTask }: PriorityListPr
           title={task.title}
           completed={task.done}
           strikethrough={task.done}
-          onPress={() => router.push({ pathname: '/task/[id]', params: { id: task.id } })}
+          onPress={() => onOpenTask(task)}
           onLongPress={() => onEditTask(task)}
           leadingAction={
             <Pressable
@@ -52,13 +62,6 @@ export function PriorityList({ tasks, onToggleTask, onEditTask }: PriorityListPr
           }
         />
       ))}
-    </View>
+    </SectionCard>
   );
 }
-
-const styles = StyleSheet.create({
-  header: {
-    marginTop: 22,
-    marginBottom: 4,
-  },
-});

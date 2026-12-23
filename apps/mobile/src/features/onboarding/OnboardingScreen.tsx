@@ -125,7 +125,7 @@ export function OnboardingScreen() {
       <Button
         label={preferences.onboarded ? 'Salvar' : 'Continuar'}
         onPress={handleContinue}
-        trailing={<Icon name="arrowRight" size={16} strokeWidth={1.8} color={colors.onLight} />}
+        trailing={<Icon name="arrowRight" size={16} strokeWidth={1.8} color={colors.text} />}
         style={styles.continue}
       />
     </Screen>
@@ -153,15 +153,12 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     marginBottom: spacing.lg,
     borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
   },
   optionCheck: {
     marginLeft: 'auto',
   },
   optionSelected: {
-    borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceRaised,
   },
   error: {
