@@ -1,29 +1,21 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import {
   AppText,
   Card,
+  Button,
+  Sheet,
   ListRow,
   Screen,
   SectionHeader,
   SegmentedControl,
 } from '@/components';
 import { Icon } from '@/icons';
-import {
-  useBlockedApps,
-  useBlocks,
-  useEvents,
-  useHabits,
-  usePreferences,
-  useSessions,
-  useTasks,
-  useToast,
-} from '@/state';
-import { useAuth } from '@/state/AuthContext';
-import { clearAll } from '@/storage';
+import { useBlockedApps, usePreferences } from '@/state';
+import { useStorage } from '@/storage';
 import { colors, spacing } from '@/theme';
 
 import { ProfileIdentity } from './ProfileIdentity';
@@ -34,49 +26,12 @@ const INTERVENTION_LEVELS = ['Suave', 'Rígido'] as const;
 /** Tela Perfil: identidade, preferências de foco, dados e informações do app. */
 export function ProfileScreen() {
   const router = useRouter();
-  const { sair } = useAuth();
-  const { showToast } = useToast();
-  const { preferences, setInterventionLevel, reset } = usePreferences();
-  const tasks = useTasks();
-  const habits = useHabits();
-  const blocks = useBlocks();
-  const events = useEvents();
-  const sessions = useSessions();
+  const { erase } = useStorage();
+  const { preferences, setInterventionLevel } = usePreferences();
+  const [confirm, setConfirm] = useState(false);
   const blocked = useBlockedApps();
 
   const [sheetOpen, setSheetOpen] = useState(false);
-
-  const handleReset = useCallback(() => {
-    Alert.alert(
-      'Apagar todos os dados?',
-      'Tarefas, hábitos, agenda, compromissos, sessões, apps bloqueados e preferências são apagados. Não dá para desfazer.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Apagar',
-          style: 'destructive',
-          onPress: () => {
-            // O bloqueio vive do lado nativo e não some com o armazenamento do
-            // aplicativo: sem isto, apagar os dados durante uma sessão deixaria
-            // os apps barrados até o horário que acabou de ser esquecido.
-            blocked.stopBlocking();
-
-            void clearAll().then(() => {
-              tasks.replaceAll([]);
-              habits.replaceAll([]);
-              blocks.replaceAll([]);
-              events.replaceAll([]);
-              sessions.replaceAll([]);
-              reset();
-              showToast('Dados apagados');
-              // Sem preferências, o app volta a ser uma primeira abertura.
-              router.replace('/onboarding');
-            });
-          },
-        },
-      ],
-    );
-  }, [tasks, habits, blocks, events, sessions, blocked, reset, showToast, router]);
 
   return (
     <Screen bottomInset={spacing.section}>
@@ -108,7 +63,7 @@ export function ProfileScreen() {
         }
       />
 
-      <ListRow
+      {blocked.available && <ListRow
         title="Apps bloqueados"
         subtitle={
           blocked.packages.length === 0
@@ -118,7 +73,7 @@ export function ProfileScreen() {
         onPress={() => router.navigate('/blocked-apps')}
         leading={<Icon name="ban" size={20} strokeWidth={1.6} color={colors.textMuted} />}
         trailing={<Icon name="chevronRight" size={16} strokeWidth={1.6} color={colors.textDim} />}
-      />
+      />}
 
       <ListRow
         title="Hábitos"
@@ -128,10 +83,10 @@ export function ProfileScreen() {
         trailing={<Icon name="chevronRight" size={16} strokeWidth={1.6} color={colors.textDim} />}
       />
 
-      <Card style={styles.card}>
+      {blocked.available && <Card style={styles.card}>
         <AppText variant="bodyStrong">Nível de intervenção</AppText>
         <AppText variant="caption" color="textDim" style={styles.cardNote}>
-          Rígido fecha o aplicativo bloqueado na hora. Suave só avisa e deixa você
+          Rígido leva você à tela inicial. Suave só avisa e deixa você
           decidir.
         </AppText>
         <View style={styles.segmented}>
@@ -141,32 +96,24 @@ export function ProfileScreen() {
             onChange={setInterventionLevel}
           />
         </View>
-      </Card>
+      </Card>}
 
       <SectionHeader title="Seus dados" style={styles.sectionHeaderSpaced} />
 
       <Card>
         <AppText variant="supporting" color="textMuted">
-          Tudo o que você cria fica guardado cifrado, só neste aparelho. A única consulta à
-          internet é a lista pública de feriados (BrasilAPI), e ela não leva nenhum dado seu. O
-          resto funciona sem internet.
+          Um perfil local por aparelho. Quem acessar este perfil poderá ver os registros.
+          {Platform.OS === 'web'
+            ? ' Os dados e a chave ficam neste navegador. Limpar os dados do site ou usar uma janela privada pode apagar o histórico.'
+            : ' Os registros são cifrados e a chave fica no cofre do sistema.'}
+          {' '}Ao consultar feriados, o StayOn envia o ano à BrasilAPI.
         </AppText>
       </Card>
 
       <ListRow
-        title="Sair"
-        subtitle="Volta para a tela de login"
-        onPress={() => {
-          sair();
-          router.replace('/login');
-        }}
-        leading={<Icon name="profile" size={20} strokeWidth={1.6} color={colors.text} />}
-      />
-
-      <ListRow
         title="Apagar todos os dados"
         subtitle="Deixa o aplicativo vazio, como na primeira abertura"
-        onPress={handleReset}
+        onPress={() => setConfirm(true)}
         leading={<Icon name="trash" size={20} strokeWidth={1.6} color={colors.danger} />}
         style={styles.destructive}
       />
@@ -184,9 +131,9 @@ export function ProfileScreen() {
         </View>
         <View style={styles.aboutRow}>
           <AppText variant="body" color="textMuted">
-            Conta
+            Perfil
           </AppText>
-          <AppText variant="bodyStrong">Só o seu nome</AppText>
+          <AppText variant="bodyStrong">Local</AppText>
         </View>
         <View style={styles.aboutRow}>
           <AppText variant="body" color="textMuted">
@@ -196,6 +143,11 @@ export function ProfileScreen() {
         </View>
       </Card>
 
+      <Sheet visible={confirm} title="Apagar todos os dados?" onClose={() => setConfirm(false)}>
+        <AppText>Isso encerra o foco e remove tarefas, hábitos, rotinas, agenda, histórico, reflexões, seleção de apps e perfil. Não dá para desfazer.</AppText>
+        <Button label="Cancelar" variant="ghost" style={styles.sectionHeaderSpaced} onPress={() => setConfirm(false)} />
+        <Button label="Apagar definitivamente" variant="danger" style={styles.sectionHeaderSpaced} onPress={erase} />
+      </Sheet>
       <ProfileSheet visible={sheetOpen} onClose={() => setSheetOpen(false)} />
     </Screen>
   );

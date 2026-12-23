@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/icons';
 import { colors, textVariants } from '@/theme';
@@ -14,14 +15,19 @@ const TABS: readonly { name: string; title: string; icon: IconName }[] = [
   { name: 'profile', title: 'Perfil', icon: 'profile' },
 ];
 
+/** Altura que cabe ícone e rótulo sem cortar, fora a área do sistema. */
+const BAR_HEIGHT = 58;
+
 export default function TabsLayout() {
+  const insets = useSafeAreaInsets();
+
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         sceneStyle: styles.scene,
-        tabBarStyle: styles.tabBar,
-        tabBarActiveTintColor: colors.text,
+        tabBarStyle: [styles.tabBar, { height: BAR_HEIGHT + insets.bottom }],
+        tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textDim,
       }}
     >
@@ -59,10 +65,11 @@ const styles = StyleSheet.create({
   tabBar: {
     backgroundColor: colors.background,
     borderTopWidth: 1,
-    borderTopColor: colors.hairline,
-    paddingTop: 8,
+    // Na web a biblioteca aplica `borderColor` direto no elemento.
+    borderColor: colors.border,
+    paddingTop: 2,
   },
   label: {
-    marginTop: 4,
+    marginTop: 0,
   },
 });

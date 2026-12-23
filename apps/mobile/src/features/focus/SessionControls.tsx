@@ -11,7 +11,12 @@ type SessionControlsProps = {
   onFinish: () => void;
 };
 
-/** Pausar, encerrar e estender — a barra de controles da sessão. */
+/**
+ * Pausar, encerrar e estender — a barra de controles da sessão.
+ *
+ * Com o tempo correndo nada aqui é âmbar: o melhor a fazer é seguir focado.
+ * Pausada, a sessão chama a pessoa de volta pelo botão de retomar.
+ */
 export function SessionControls({
   running,
   onToggleRunning,
@@ -21,16 +26,18 @@ export function SessionControls({
   return (
     <View style={styles.row}>
       <RoundButton
+        highlighted={!running}
         name={running ? 'pause' : 'play'}
         label={running ? 'Pausar sessão' : 'Retomar sessão'}
         onPress={onToggleRunning}
       />
 
       <Button
-        label="Encerrar sessão"
+        label="Encerrar antes"
+        variant="secondary"
         onPress={onFinish}
         style={styles.finish}
-        trailing={<Icon name="stop" size={15} strokeWidth={1.8} color={colors.onLight} />}
+        trailing={<Icon name="stop" size={15} strokeWidth={1.8} color={colors.text} />}
       />
 
       <RoundButton name="timerPlus" label="Estender a sessão" onPress={onExtend} />
@@ -41,10 +48,12 @@ export function SessionControls({
 function RoundButton({
   name,
   label,
+  highlighted = false,
   onPress,
 }: {
   name: IconName;
   label: string;
+  highlighted?: boolean;
   onPress: () => void;
 }) {
   return (
@@ -52,9 +61,18 @@ function RoundButton({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.round, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.round,
+        highlighted && styles.roundHighlighted,
+        pressed && styles.pressed,
+      ]}
     >
-      <Icon name={name} size={20} strokeWidth={1.7} color={colors.textMuted} />
+      <Icon
+        name={name}
+        size={20}
+        strokeWidth={1.7}
+        color={highlighted ? colors.onLight : colors.textMuted}
+      />
     </Pressable>
   );
 }
@@ -65,7 +83,8 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xxl,
+    // Em 320 px, um vão maior quebra "Encerrar antes" em duas linhas.
+    gap: spacing.md,
   },
   round: {
     width: ROUND_SIZE,
@@ -75,6 +94,10 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  roundHighlighted: {
+    borderColor: colors.accent,
+    backgroundColor: colors.accent,
   },
   finish: {
     flex: 1,

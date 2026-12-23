@@ -5,6 +5,9 @@ import type { PropsWithChildren } from 'react';
 const fundo = `
   html, body, #root { background-color: #050505; }
   body { overscroll-behavior: none; }
+  /* O campo em foco já mostra a borda âmbar; o contorno do navegador a cobria. */
+  input:focus, textarea:focus { outline: none; }
+  :focus-visible { outline: 2px solid #FF9F1A; outline-offset: 2px; }
 `;
 
 /** O registro fica inline porque precisa rodar antes do pacote principal. */

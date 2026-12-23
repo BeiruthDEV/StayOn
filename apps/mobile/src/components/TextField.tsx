@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, TextInput, View, type KeyboardTypeOptions } from 'react-native';
 
 import { colors, fontFamily, radius, spacing } from '@/theme';
@@ -8,6 +9,7 @@ type TextFieldProps = {
   label: string;
   value: string;
   onChangeText: (text: string) => void;
+  onBlur?: () => void;
   placeholder?: string;
   /** Mensagem de erro exibida abaixo do campo. */
   error?: string | undefined;
@@ -24,6 +26,7 @@ export function TextField({
   label,
   value,
   onChangeText,
+  onBlur,
   placeholder,
   error,
   hint,
@@ -32,6 +35,8 @@ export function TextField({
   keyboardType,
   autoFocus = false,
 }: TextFieldProps) {
+  const [focused, setFocused] = useState(false);
+
   return (
     <View style={styles.field}>
       <AppText variant="overlineSmall" color="textDim" style={styles.label}>
@@ -49,11 +54,22 @@ export function TextField({
         autoFocus={autoFocus}
         textAlignVertical={multiline ? 'top' : 'center'}
         accessibilityLabel={label}
-        style={[styles.input, multiline && styles.multiline, error !== undefined && styles.invalid]}
+        onFocus={() => setFocused(true)}
+        onBlur={() => {
+          setFocused(false);
+          onBlur?.();
+        }}
+        selectionColor={colors.accent}
+        style={[
+          styles.input,
+          multiline && styles.multiline,
+          focused && styles.focused,
+          error !== undefined && styles.invalid,
+        ]}
       />
 
       {error !== undefined ? (
-        <AppText variant="caption" color="danger" style={styles.helper}>
+        <AppText variant="caption" color="danger" accessibilityRole="alert" style={styles.helper}>
           {error}
         </AppText>
       ) : hint ? (
@@ -89,6 +105,9 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
     paddingBottom: spacing.xl,
     lineHeight: 22,
+  },
+  focused: {
+    borderColor: colors.accent,
   },
   invalid: {
     borderColor: colors.dangerBorder,

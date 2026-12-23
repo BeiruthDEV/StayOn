@@ -8,7 +8,7 @@ type IconButtonProps = {
   name: IconName;
   onPress: () => void;
   accessibilityLabel: string;
-  /** `plain` é o ícone discreto de cabeçalho; `raised` é o botão flutuante claro. */
+  /** `plain` é o ícone discreto de cabeçalho; `raised` é o botão flutuante âmbar. */
   variant?: 'plain' | 'raised';
   size?: number;
   color?: string;
@@ -68,7 +68,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: radius.pill,
     borderTopWidth: 1,
-    borderTopColor: '#FFFFFF',
+    borderTopColor: colors.accentHighlight,
     alignItems: 'center',
     justifyContent: 'center',
   },

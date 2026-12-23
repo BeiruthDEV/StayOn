@@ -11,6 +11,14 @@ type ListRowProps = {
   onLongPress?: () => void;
   /** Elemento à esquerda: checkbox ou ícone. */
   leading?: React.ReactNode;
+  /**
+   * Ações próprias, com toque separado do toque da linha. Ficam ao lado dela,
+   * nunca dentro: botão dentro de botão confunde o leitor de tela.
+   */
+  leadingAction?: React.ReactNode;
+  trailingAction?: React.ReactNode;
+  /** Presente quando tocar na linha marca e desmarca: ela vira um checkbox. */
+  checked?: boolean;
   /** Texto de apoio abaixo do título. */
   subtitle?: string;
   /** Elemento à direita: etiqueta, progresso ou contagem. */
@@ -30,6 +38,9 @@ export function ListRow({
   onPress,
   onLongPress,
   leading,
+  leadingAction,
+  trailingAction,
+  checked,
   subtitle,
   trailing,
   completed = false,
@@ -37,16 +48,19 @@ export function ListRow({
   muted = false,
   style,
 }: ListRowProps) {
-  return (
+  const beside = Boolean(leadingAction || trailingAction);
+  const touchable = (
     <Pressable
       onPress={onPress}
       onLongPress={onLongPress}
-      accessibilityRole="button"
+      accessibilityRole={checked === undefined ? 'button' : 'checkbox'}
+      aria-checked={checked}
       style={({ pressed }) => [
         styles.row,
+        beside ? styles.rowBeside : styles.rowAlone,
         muted && styles.muted,
         pressed && styles.pressed,
-        style,
+        !beside && style,
       ]}
     >
       {leading}
@@ -67,6 +81,16 @@ export function ListRow({
       {trailing}
     </Pressable>
   );
+
+  if (!beside) return touchable;
+
+  return (
+    <View style={[styles.split, style]}>
+      {leadingAction}
+      {touchable}
+      {trailingAction}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -75,6 +99,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 13,
     paddingVertical: 14,
+  },
+  rowAlone: {
+    paddingHorizontal: 2,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.hairline,
+  },
+  rowBeside: {
+    flex: 1,
+    minWidth: 0,
+  },
+  split: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 13,
     paddingHorizontal: 2,
     borderBottomWidth: 1,
     borderBottomColor: colors.hairline,

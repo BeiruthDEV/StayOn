@@ -27,11 +27,7 @@ export function SelectChip({
       onPress={onPress}
       disabled={disabled}
       accessibilityRole={role}
-      accessibilityState={{
-        selected,
-        checked: role === 'checkbox' ? selected : undefined,
-        disabled,
-      }}
+      aria-checked={role === 'button' ? undefined : selected}
       hitSlop={4}
       style={({ pressed }) => [
         styles.chip,

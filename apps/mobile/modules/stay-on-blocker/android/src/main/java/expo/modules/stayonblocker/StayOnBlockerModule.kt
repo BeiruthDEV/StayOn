@@ -33,7 +33,9 @@ class StayOnBlockerModule : Module() {
     // O horário de término chega em milissegundos. Vem como Double porque é
     // assim que um número do JavaScript atravessa a ponte.
     Function("startBlocking") { pacotes: List<String>, terminaEm: Double, estrito: Boolean ->
-      BlockerState.start(context, pacotes.toSet(), terminaEm.toLong(), estrito)
+      val permitidos = pacotes.toSet() - protegidos()
+      if (permitidos.isEmpty()) BlockerState.stop(context)
+      else BlockerState.start(context, permitidos, terminaEm.toLong(), estrito)
     }
 
     Function("stopBlocking") {
@@ -43,6 +45,21 @@ class StayOnBlockerModule : Module() {
     Function("isBlocking") {
       BlockerState.isActive(context)
     }
+  }
+
+  // Protege a saída da sessão, a tela inicial e o telefone, inclusive em seleções antigas.
+  @Suppress("DEPRECATION")
+  private fun protegidos(): Set<String> {
+    val pm = context.packageManager
+    val intents = listOf(
+      Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+      Intent(Settings.ACTION_SETTINGS),
+      Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS),
+      Intent(Intent.ACTION_DIAL),
+    )
+    return intents.flatMap { pm.queryIntentActivities(it, 0) }
+      .mapNotNull { it.activityInfo?.packageName }
+      .toSet() + setOf(context.packageName, "com.android.settings", "com.android.systemui")
   }
 
   /**
@@ -58,9 +75,10 @@ class StayOnBlockerModule : Module() {
     val pm = context.packageManager
     val atalho = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
 
+    val essenciais = protegidos()
     return pm.queryIntentActivities(atalho, 0)
       .mapNotNull { it.activityInfo?.applicationInfo }
-      .filter { it.packageName != context.packageName }
+      .filter { it.packageName !in essenciais }
       .distinctBy { it.packageName }
       .map { mapOf("packageName" to it.packageName, "label" to pm.getApplicationLabel(it).toString()) }
       .sortedBy { it.getValue("label").lowercase() }

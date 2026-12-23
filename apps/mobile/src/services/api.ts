@@ -87,9 +87,18 @@ export async function getJson<T>(
       throw new ApiError('invalid', 'Resposta grande demais.');
     }
 
+    // Fora do bloco abaixo de propósito: se o tempo acabar ou a conexão cair
+    // no meio da leitura, o erro é de rede, não de formato.
+    const body = await response.text();
+
+    // O cabeçalho de tamanho é opcional; o corpo recebido é a medida real.
+    if (body.length > MAX_RESPONSE_BYTES) {
+      throw new ApiError('invalid', 'Resposta grande demais.');
+    }
+
     let payload: unknown;
     try {
-      payload = await response.json();
+      payload = JSON.parse(body);
     } catch {
       throw new ApiError('invalid', 'O serviço respondeu em um formato inesperado.');
     }

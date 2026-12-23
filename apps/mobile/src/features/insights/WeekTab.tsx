@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
+import { useClock } from '@/hooks/useClock';
 import { AppText, Card, Progress, SectionHeader } from '@/components';
-import { rangeLabel, shiftDate, todayIso, weekRange } from '@/domain/clock';
+import { rangeLabel, shiftDate, weekRange } from '@/domain/clock';
 import type { FocusSessionRecord } from '@/domain/session';
 import type { TimeBlock } from '@/domain/timeBlock';
 import { durationLabel } from '@/domain/usage';
@@ -28,7 +29,7 @@ type WeekTabProps = {
 
 /** Aba Semana: consolidado dos últimos sete dias e a reflexão. */
 export function WeekTab({ sessions, blocks }: WeekTabProps) {
-  const { from, to } = weekRange(todayIso());
+  const { from, to } = weekRange(useClock().today);
   const dates = Array.from({ length: 7 }, (_, index) => shiftDate(from, index));
   const review = buildWeeklyReview(sessions, blocks, dates);
   const accuracy = planningAccuracy(review);
@@ -61,7 +62,7 @@ export function WeekTab({ sessions, blocks }: WeekTabProps) {
           note={`Meta: ${durationLabel(WEEKLY_FOCUS_TARGET)} · ${targetProgress(review)}% cumprido`}
           footer={
             <View style={styles.progress}>
-              <Progress percent={targetProgress(review)} />
+              <Progress percent={targetProgress(review)} tone="accent" />
             </View>
           }
         />
@@ -127,8 +128,8 @@ export function WeekTab({ sessions, blocks }: WeekTabProps) {
           </View>
           <AppText variant="caption" color="textDim" style={styles.note}>
             {review.blocksTotal === 0
-              ? 'Nenhum bloco na agenda de hoje.'
-              : `${accuracy}% da agenda de hoje foi cumprida.`}
+              ? 'Nenhum bloco na agenda da semana.'
+              : `${accuracy}% da agenda da semana foi cumprida.`}
           </AppText>
         </Card>
       </View>
@@ -167,16 +168,18 @@ export function WeekTab({ sessions, blocks }: WeekTabProps) {
       <SectionHeader title="Reflexão" style={styles.reflectionHeader} />
 
       <ReflectionField
+        key={`worked-${from}`}
         label="O que funcionou?"
         placeholder="Anote as estratégias que deram certo…"
         value={reflection.worked}
-        onChangeText={(worked) => updateReflection({ worked })}
+        onSave={(worked) => updateReflection({ worked })}
       />
       <ReflectionField
+        key={`toChange-${from}`}
         label="O que mudar?"
         placeholder="Aponte os pontos de melhoria…"
         value={reflection.toChange}
-        onChangeText={(toChange) => updateReflection({ toChange })}
+        onSave={(toChange) => updateReflection({ toChange })}
       />
 
       <AppText variant="caption" color="textDim">

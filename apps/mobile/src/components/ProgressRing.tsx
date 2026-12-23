@@ -8,6 +8,8 @@ type ProgressRingProps = {
   percent: number;
   size?: number;
   strokeWidth?: number;
+  /** Âmbar com o tempo correndo; falso (pausado) deixa o anel branco. */
+  active?: boolean;
   /** Conteúdo centralizado dentro do anel. */
   children?: React.ReactNode;
 };
@@ -17,6 +19,7 @@ export function ProgressRing({
   percent,
   size = 220,
   strokeWidth = 5,
+  active = true,
   children,
 }: ProgressRingProps) {
   const clamped = Math.min(100, Math.max(0, percent));
@@ -43,7 +46,7 @@ export function ProgressRing({
           cx={center}
           cy={center}
           r={radius}
-          stroke={colors.fillLight}
+          stroke={active ? colors.accent : colors.fillLight}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           fill="none"

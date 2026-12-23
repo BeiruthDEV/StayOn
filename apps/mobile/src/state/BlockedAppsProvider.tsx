@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useMemo } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
+import { AppState } from 'react-native';
 import { storageKeys, usePersistentState } from '@/storage';
 
 import { usePreferences } from './PreferencesProvider';
@@ -11,6 +12,9 @@ export type { InstalledApp };
 type BlockedAppsContextValue = {
   /** Pacotes escolhidos para serem barrados durante a sessão. */
   packages: readonly string[];
+  enabled: boolean;
+  consent: boolean;
+  setConsent: (allow: boolean) => void;
   /** Se este build traz o módulo nativo de bloqueio. */
   available: boolean;
   /** Se a permissão de acessibilidade está concedida agora. */
@@ -47,6 +51,26 @@ export function BlockedAppsProvider({ children }: { children: React.ReactNode })
     storageKeys.blockedApps,
     NO_APPS,
   );
+  const { value: consent, setValue: saveConsent } = usePersistentState(storageKeys.blockingConsent, false);
+  const [permission, setPermission] = useState(false);
+  const hasPermission = useCallback(() => consent && !!StayOnBlocker?.isAccessibilityEnabled(), [consent]);
+  useEffect(() => {
+    const refresh = () => setPermission(hasPermission());
+    refresh();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    return () => sub.remove();
+  }, [hasPermission]);
+
+  const setConsent = useCallback((allow: boolean) => {
+    if (!allow) {
+      StayOnBlocker?.stopBlocking();
+      setValue(NO_APPS);
+    }
+    saveConsent(allow);
+  }, [saveConsent, setValue]);
+  const enabled = consent && permission && packages.length > 0;
   const { preferences } = usePreferences();
   const strict = preferences.interventionLevel === 'Rígido';
 
@@ -62,28 +86,27 @@ export function BlockedAppsProvider({ children }: { children: React.ReactNode })
 
   const startBlocking = useCallback(
     (endsAt: number) => {
-      if (packages.length === 0) return;
+      if (!enabled || !hasPermission()) {
+        StayOnBlocker?.stopBlocking();
+        return;
+      }
       StayOnBlocker?.startBlocking([...packages], endsAt, strict);
     },
-    [packages, strict],
+    [packages, strict, enabled, hasPermission],
   );
 
   const stopBlocking = useCallback(() => StayOnBlocker?.stopBlocking(), []);
 
-  // A permissão é lida na hora, e não guardada em estado, porque muda fora do
-  // aplicativo: a pessoa concede e revoga pelos ajustes do sistema.
-  const hasPermission = useCallback(() => StayOnBlocker?.isAccessibilityEnabled() ?? false, []);
-
-  const openSettings = useCallback(() => StayOnBlocker?.openAccessibilitySettings(), []);
+  const openSettings = useCallback(() => { if (consent) StayOnBlocker?.openAccessibilitySettings(); }, [consent]);
 
   const listApps = useCallback(
-    async (): Promise<readonly InstalledApp[]> => (await StayOnBlocker?.listInstalledApps()) ?? [],
-    [],
+    async (): Promise<readonly InstalledApp[]> => consent ? (await StayOnBlocker?.listInstalledApps()) ?? [] : [],
+    [consent],
   );
 
   const value = useMemo(
     () => ({
-      packages,
+      packages, consent, enabled, setConsent,
       available: StayOnBlocker !== null,
       hasPermission,
       openSettings,
@@ -92,7 +115,7 @@ export function BlockedAppsProvider({ children }: { children: React.ReactNode })
       startBlocking,
       stopBlocking,
     }),
-    [packages, hasPermission, openSettings, listApps, toggle, startBlocking, stopBlocking],
+    [packages, consent, enabled, setConsent, hasPermission, openSettings, listApps, toggle, startBlocking, stopBlocking],
   );
 
   return <BlockedAppsContext.Provider value={value}>{children}</BlockedAppsContext.Provider>;

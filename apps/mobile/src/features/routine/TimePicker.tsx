@@ -32,7 +32,7 @@ export function TimeDisplay({ label, value, open, onToggle, error }: TimeDisplay
         onPress={onToggle}
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${value || 'não escolhido'}`}
-        accessibilityState={{ expanded: open }}
+        aria-expanded={open}
         style={({ pressed }) => [
           styles.display,
           open && styles.displayOpen,
@@ -47,7 +47,7 @@ export function TimeDisplay({ label, value, open, onToggle, error }: TimeDisplay
       </Pressable>
 
       {error !== undefined ? (
-        <AppText variant="caption" color="danger" style={styles.helper}>
+        <AppText variant="caption" color="danger" accessibilityRole="alert" style={styles.helper}>
           {error}
         </AppText>
       ) : null}

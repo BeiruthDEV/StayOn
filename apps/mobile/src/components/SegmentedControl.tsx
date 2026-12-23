@@ -26,7 +26,7 @@ export function SegmentedControl<T extends string>({
             key={option}
             onPress={() => onChange(option)}
             accessibilityRole="tab"
-            accessibilityState={{ selected }}
+            aria-selected={selected}
             style={[styles.segment, selected && styles.segmentSelected]}
           >
             <AppText variant="captionMedium" color={selected ? 'text' : 'textDim'}>

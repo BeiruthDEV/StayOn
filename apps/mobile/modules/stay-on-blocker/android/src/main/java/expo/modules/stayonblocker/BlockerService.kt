@@ -25,10 +25,10 @@ class BlockerService : AccessibilityService() {
     if (!BlockerState.shouldBlock(this, pacote)) return
 
     val estrito = BlockerState.isStrict(this)
-    if (estrito) performGlobalAction(GLOBAL_ACTION_HOME)
+    if (estrito && !performGlobalAction(GLOBAL_ACTION_HOME)) return
 
     avisar(
-      if (estrito) "StayOn fechou: sessão de foco em andamento"
+      if (estrito) "StayOn voltou à tela inicial durante o foco"
       else "Você está em sessão de foco",
     )
   }

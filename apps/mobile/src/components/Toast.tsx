@@ -30,15 +30,16 @@ export function Toast({ message, onUndo, bottom }: ToastProps) {
 
   return (
     <View style={[styles.overlay, { bottom }]} pointerEvents="box-none">
-      <Animated.View style={[styles.toast, shadows.toast, { opacity: progress, transform: [{ translateY }] }]}>
+      <Animated.View aria-live="polite" role="status" style={[styles.toast, shadows.toast, { opacity: progress, transform: [{ translateY }] }]}>
         <AppText variant="supportingStrong">{message}</AppText>
         {onUndo ? (
           <Pressable
             onPress={onUndo}
             accessibilityRole="button"
+            hitSlop={12}
             style={({ pressed }) => pressed && styles.pressed}
           >
-            <AppText variant="supportingStrong" style={styles.undo}>
+            <AppText variant="supportingStrong" color="accent">
               Desfazer
             </AppText>
           </Pressable>
@@ -66,9 +67,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     paddingVertical: 12,
     paddingHorizontal: 16,
-  },
-  undo: {
-    textDecorationLine: 'underline',
   },
   pressed: {
     opacity: motion.pressedOpacity,

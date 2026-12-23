@@ -3,11 +3,15 @@ import { createContext, useCallback, useContext, useMemo } from 'react';
 import {
   createRoutineItem,
   reuseIds,
+  planOn,
+  type RoutinePlans,
   toggleDone,
   type RoutineItem,
   type RoutineLog,
   type Weekday,
 } from '@/domain/routine';
+import { todayIso } from '@/domain/clock';
+import { useClock } from '@/hooks/useClock';
 import { storageKeys, usePersistentState } from '@/storage';
 
 /** Campos de um bloco que a pessoa preenche. */
@@ -21,6 +25,7 @@ export type RoutineDraft = {
 type RoutineContextValue = {
   items: readonly RoutineItem[];
   log: RoutineLog;
+  plans: RoutinePlans;
   /** Falso até a rotina e o registro serem lidos do aparelho. */
   hydrated: boolean;
   /** Cria o mesmo bloco em cada um dos dias e devolve os criados. */
@@ -43,13 +48,18 @@ type RoutineContextValue = {
 const RoutineContext = createContext<RoutineContextValue | null>(null);
 
 /** A rotina começa vazia: só entra o que a pessoa criar ou importar. */
-const NO_ITEMS: readonly RoutineItem[] = [];
+const NO_PLANS: RoutinePlans = {};
 const NO_LOG: RoutineLog = {};
 
 export function RoutineProvider({ children }: { children: React.ReactNode }) {
-  const routine = usePersistentState<readonly RoutineItem[]>(storageKeys.routine, NO_ITEMS);
+  const routine = usePersistentState<RoutinePlans>(storageKeys.routine, NO_PLANS);
   const history = usePersistentState<RoutineLog>(storageKeys.routineLog, NO_LOG);
-  const setItems = routine.setValue;
+  const { today } = useClock();
+  const { setValue: savePlan } = routine;
+  const setItems = useCallback((change: (items: readonly RoutineItem[]) => readonly RoutineItem[]) => {
+    const date = todayIso();
+    savePlan((plans) => ({ ...plans, [date]: change(planOn(plans, date)) }));
+  }, [savePlan]);
   const setLog = history.setValue;
 
   const addToDays = useCallback(
@@ -119,7 +129,8 @@ export function RoutineProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(
     () => ({
-      items: routine.value,
+      items: planOn(routine.value, today),
+      plans: routine.value,
       log: history.value,
       hydrated: routine.hydrated && history.hydrated,
       addToDays,
@@ -133,6 +144,7 @@ export function RoutineProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       routine.value,
+      today,
       history.value,
       routine.hydrated,
       history.hydrated,

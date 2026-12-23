@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AppText, EmptyState, IconButton, Screen } from '@/components';
-import { greeting, longDateLabel, todayIso } from '@/domain/clock';
+import { AppText, Button, EmptyState, IconButton, Screen } from '@/components';
+import { useFocusSession } from '@/features/focus/useFocusSession';
+import { useClock } from '@/hooks/useClock';
+import { greeting, longDateLabel } from '@/domain/clock';
 import { computeDayProgress } from '@/domain/dayProgress';
+import { formatDateLabel } from '@/domain/event';
 import { habitsForToday } from '@/domain/habit';
 import { firstName } from '@/domain/preferences';
 import { sessionsOn, totalFocusSeconds } from '@/domain/session';
@@ -22,22 +25,24 @@ import { useHomeActions } from './useHomeActions';
 
 /** Tela inicial: próxima ação, progresso do dia, prioridades, hábitos e foco. */
 export function HomeScreen() {
-  const { tasks } = useTasks();
+  const { tasks, archived } = useTasks();
   const { habits } = useHabits();
   const { blocks } = useBlocks();
   const { events } = useEvents();
   const { sessions } = useSessions();
   const { preferences } = usePreferences();
   const actions = useHomeActions();
+  const session = useFocusSession();
 
+  const [showArchive, setShowArchive] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Task | undefined>(undefined);
 
-  const today = todayIso();
+  const { today, time } = useClock();
   const progress = useMemo(() => computeDayProgress(tasks, habits), [tasks, habits]);
   const todayHabits = useMemo(() => habitsForToday(habits), [habits]);
-  const action = useMemo(() => nextBlock(blocks), [blocks]);
-  const upcoming = events[0];
+  const action = useMemo(() => nextBlock(blocks, time, today), [blocks, time, today]);
+  const upcoming = events.find((event) => event.date >= today);
 
   const focusToday = useMemo(
     () => sessionsOn(sessions, today),
@@ -66,13 +71,17 @@ export function HomeScreen() {
           {name === '' ? `${greeting()}.` : `${greeting()}, ${name}.`}
         </AppText>
 
-        {action ? (
+        {session.status !== 'idle' ? (
+          <Button label={session.status === 'paused' ? 'Voltar à sessão pausada' : 'Ver sessão em andamento'}
+            onPress={actions.goToFocus} />
+        ) : action ? (
           <NextActionCard action={action} onStartFocus={actions.goToFocus} />
         ) : (
           <EmptyState
             icon="planner"
             title="Nada planejado agora"
-            description="Crie um bloco na agenda para o StayOn saber o que vem a seguir."
+            description="Escolha um tempo para focar ou crie o primeiro bloco do dia."
+            action={<Button label="Preparar sessão" onPress={actions.goToFocus} />}
           />
         )}
 
@@ -82,8 +91,19 @@ export function HomeScreen() {
           tasks={tasks}
           onToggleTask={actions.completeTask}
           onEditTask={openEditTask}
-          onAddTask={openNewTask}
         />
+
+        {archived.length > 0 && (
+          <Button
+            label={showArchive ? 'Ocultar anteriores' : 'Ver tarefas anteriores (' + archived.length + ')'}
+            variant="ghost"
+            onPress={() => setShowArchive(!showArchive)}
+          />
+        )}
+        {showArchive && archived.map((task) => (
+          <Button key={task.id} variant="ghost" label={(task.completedOn ? formatDateLabel(task.completedOn) : 'Sem data') + ' · ' + task.title}
+            onPress={() => openEditTask(task)} />
+        ))}
 
         <TodayHabitsList
           habits={todayHabits}

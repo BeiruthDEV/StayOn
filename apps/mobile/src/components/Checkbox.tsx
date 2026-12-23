@@ -9,15 +9,12 @@ type CheckboxProps = {
 
 /**
  * Indicador circular de conclusão (22px) usado em tarefas e hábitos.
- * Visual apenas — o toque é tratado pela linha que o contém.
+ * Visual apenas — o toque e o papel de checkbox ficam na linha que o contém,
+ * para o leitor de tela não encontrar um controle dentro de outro.
  */
 export function Checkbox({ checked }: CheckboxProps) {
   return (
-    <View
-      style={[styles.box, checked ? styles.checked : styles.unchecked]}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
-    >
+    <View style={[styles.box, checked ? styles.checked : styles.unchecked]}>
       {checked ? <Icon name="check" size={13} strokeWidth={2.4} color={colors.onLight} /> : null}
     </View>
   );

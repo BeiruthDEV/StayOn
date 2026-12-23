@@ -48,7 +48,7 @@ function FilterRow({
     <Pressable
       onPress={onPress}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked }}
+      aria-checked={checked}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <View style={[styles.box, checked && styles.boxChecked]}>

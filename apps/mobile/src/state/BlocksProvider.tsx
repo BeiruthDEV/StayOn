@@ -12,10 +12,12 @@ import {
   type TimeBlock,
 } from '@/domain/timeBlock';
 import type { IconName } from '@/icons';
+import { useClock } from '@/hooks/useClock';
 import { storageKeys, usePersistentState } from '@/storage';
 
 type BlocksContextValue = {
   blocks: readonly TimeBlock[];
+  history: readonly TimeBlock[];
   /** Move um bloco para outro horário preservando a duração. */
   reschedule: (id: string, newStart: string) => void;
   /** Devolve um bloco ao estado anterior (ação de desfazer). */
@@ -27,7 +29,6 @@ type BlocksContextValue = {
   /** Recoloca um bloco removido na agenda (ação de desfazer). */
   restoreRemoved: (block: TimeBlock) => void;
   setStatus: (id: string, status: BlockStatus) => void;
-  replaceAll: (blocks: readonly TimeBlock[]) => void;
 };
 
 const BlocksContext = createContext<BlocksContextValue | null>(null);
@@ -36,10 +37,13 @@ const BlocksContext = createContext<BlocksContextValue | null>(null);
 const NO_BLOCKS: readonly TimeBlock[] = [];
 
 export function BlocksProvider({ children }: { children: React.ReactNode }) {
-  const { value: blocks, setValue } = usePersistentState<readonly TimeBlock[]>(
+  const { value: history, setValue } = usePersistentState<readonly TimeBlock[]>(
     storageKeys.blocks,
     NO_BLOCKS,
   );
+
+  const { today } = useClock();
+  const blocks = useMemo(() => history.filter((block) => block.date === today), [history, today]);
 
   const reschedule = useCallback(
     (id: string, newStart: string) =>
@@ -86,14 +90,10 @@ export function BlocksProvider({ children }: { children: React.ReactNode }) {
     [setValue],
   );
 
-  const replaceAll = useCallback(
-    (next: readonly TimeBlock[]) => setValue(() => sortByStart(next)),
-    [setValue],
-  );
-
   const value = useMemo(
     () => ({
       blocks,
+      history,
       reschedule,
       restoreBlock,
       add,
@@ -101,9 +101,8 @@ export function BlocksProvider({ children }: { children: React.ReactNode }) {
       remove,
       restoreRemoved,
       setStatus,
-      replaceAll,
     }),
-    [blocks, reschedule, restoreBlock, add, edit, remove, restoreRemoved, setStatus, replaceAll],
+    [blocks, history, reschedule, restoreBlock, add, edit, remove, restoreRemoved, setStatus],
   );
 
   return <BlocksContext.Provider value={value}>{children}</BlocksContext.Provider>;

@@ -29,6 +29,44 @@ function latin1(bytes: Uint8Array): string {
   return out;
 }
 
+/** Conteúdo do arquivo escolhido, com o mesmo formato no aparelho e no navegador. */
+type Source = {
+  size: number;
+  text: () => Promise<string>;
+  bytes: () => Promise<Uint8Array>;
+  /** Apaga a cópia temporária, onde ela existe. */
+  dispose: () => void;
+};
+
+function openAsset(asset: DocumentPicker.DocumentPickerAsset): Source {
+  // No navegador o seletor entrega o próprio arquivo, e expo-file-system não existe lá.
+  const picked = asset.file;
+  if (picked) {
+    return {
+      size: picked.size,
+      text: () => picked.text(),
+      bytes: async () => new Uint8Array(await picked.arrayBuffer()),
+      dispose: () => undefined,
+    };
+  }
+
+  const copy = new File(asset.uri);
+  return {
+    size: asset.size ?? copy.size ?? 0,
+    text: () => copy.text(),
+    bytes: () => copy.bytes(),
+    // O seletor copia o arquivo para o cache do app. A rotina é um dado
+    // pessoal, então a cópia sai assim que o texto é lido.
+    dispose: () => {
+      try {
+        copy.delete();
+      } catch {
+        // Sem a exclusão imediata, o sistema limpa o cache depois.
+      }
+    },
+  };
+}
+
 /** Abre o seletor de arquivos do sistema e lê o arquivo escolhido. */
 export async function pickRoutineFile(): Promise<RoutineFileResult> {
   const picked = await DocumentPicker.getDocumentAsync({
@@ -40,6 +78,18 @@ export async function pickRoutineFile(): Promise<RoutineFileResult> {
   const asset = picked.assets[0];
   if (!asset) return { kind: 'canceled' };
 
+  const source = openAsset(asset);
+  try {
+    return await readSource(asset, source);
+  } finally {
+    source.dispose();
+  }
+}
+
+async function readSource(
+  asset: DocumentPicker.DocumentPickerAsset,
+  file: Source,
+): Promise<RoutineFileResult> {
   const name = asset.name ?? 'arquivo';
   const lower = name.toLowerCase();
   const isPdf = asset.mimeType === 'application/pdf' || lower.endsWith('.pdf');
@@ -50,11 +100,8 @@ export async function pickRoutineFile(): Promise<RoutineFileResult> {
   }
 
   try {
-    const file = new File(asset.uri);
-    const size = asset.size ?? file.size ?? 0;
-
     if (isPdf) {
-      if (size > MAX_PDF_BYTES) return { kind: 'error', message: 'O PDF passa de 5 MB.' };
+      if (file.size > MAX_PDF_BYTES) return { kind: 'error', message: 'O PDF passa de 5 MB.' };
       const text = extractPdfText(await file.bytes());
       if (text.trim() === '') {
         return {
@@ -66,7 +113,7 @@ export async function pickRoutineFile(): Promise<RoutineFileResult> {
       return { kind: 'text', name, text };
     }
 
-    if (size > MAX_TXT_BYTES)
+    if (file.size > MAX_TXT_BYTES)
       return { kind: 'error', message: 'O arquivo de texto passa de 1 MB.' };
     let text = await file.text();
     // arquivo salvo fora do UTF-8 (Bloco de Notas antigo): lê como latin1

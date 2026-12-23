@@ -10,10 +10,12 @@ type TaskSheetProps = {
   /** Tarefa em edição. Ausente significa criação. */
   task?: Task | undefined;
   onClose: () => void;
+  /** Avisa que a tarefa foi removida, para a tela de detalhe poder sair. */
+  onRemoved?: () => void;
 };
 
 /** Formulário de criação e edição de tarefa, com remoção desfazível. */
-export function TaskSheet({ visible, task, onClose }: TaskSheetProps) {
+export function TaskSheet({ visible, task, onClose, onRemoved }: TaskSheetProps) {
   const { preferences } = usePreferences();
   const { add, edit, remove, restoreRemoved } = useTasks();
   const { showToast } = useToast();
@@ -53,6 +55,7 @@ export function TaskSheet({ visible, task, onClose }: TaskSheetProps) {
     remove(task.id);
     showToast('Tarefa removida', () => restoreRemoved(task));
     onClose();
+    onRemoved?.();
   };
 
   return (

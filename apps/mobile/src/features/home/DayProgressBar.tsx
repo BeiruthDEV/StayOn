@@ -14,7 +14,7 @@ export function DayProgressBar({ progress }: DayProgressBarProps) {
       <AppText variant="caption" color="textMuted">
         Hoje
       </AppText>
-      <Progress percent={progress.percent} />
+      <Progress percent={progress.percent} tone="accent" />
       <AppText variant="captionStrong">{progress.label}</AppText>
     </View>
   );

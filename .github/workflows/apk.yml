@@ -1,12 +1,6 @@
-name: APK
-
-# Gera o APK de release e anexa à release quando ela é publicada no GitHub.
-# Em pull requests e no disparo manual (aba Actions), só compila e guarda o
-# arquivo como artefato, para conferir que o build passa.
+name: Android
 
 on:
-  release:
-    types: [published]
   pull_request:
     paths:
       - 'apps/mobile/**'
@@ -14,48 +8,78 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  apk:
+  verify:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: apps/mobile
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: apps/mobile/package-lock.json
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - run: npm ci
+      - run: npm run typecheck && npm run lint && npm test
+      - run: npx expo prebuild --platform android --no-install
+      - run: cd android && ./gradlew :app:assembleDebug --no-daemon
 
-      - name: Instalar dependências
-        run: npm ci
-
-      - name: Gerar o projeto Android
-        run: npx expo prebuild --platform android --no-install
-
-      - name: Compilar o APK
-        working-directory: apps/mobile/android
-        run: ./gradlew :app:assembleRelease --no-daemon
-
-      - name: Renomear
-        run: cp android/app/build/outputs/apk/release/app-release.apk StayOn.apk
-
+  candidate:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment: android-release
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - name: Gerar candidatos assinados e verificar a identidade
+        env:
+          STORE_BASE64: ${{ secrets.STAYON_KEYSTORE_BASE64 }}
+          STAYON_STORE_PASSWORD: ${{ secrets.STAYON_STORE_PASSWORD }}
+          STAYON_KEY_ALIAS: ${{ secrets.STAYON_KEY_ALIAS }}
+          STAYON_KEY_PASSWORD: ${{ secrets.STAYON_KEY_PASSWORD }}
+          EXPECTED: ${{ vars.STAYON_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          export STAYON_KEYSTORE="$RUNNER_TEMP/stayon.jks"
+          trap 'rm -f "$STAYON_KEYSTORE"' EXIT
+          umask 077
+          test -n "$STORE_BASE64" && test -n "$EXPECTED" || exit 1
+          printf '%s' "$STORE_BASE64" | base64 --decode > "$STAYON_KEYSTORE"
+          unset STORE_BASE64
+          (cd android && ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon)
+          cp android/app/build/outputs/apk/release/app-release.apk StayOn.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab StayOn.aab
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs StayOn.apk > cert.txt
+          if grep -qi 'Android Debug' cert.txt; then exit 1; fi
+          grep -Fxi "Signer #1 certificate SHA-256 digest: $EXPECTED" cert.txt
+          jarsigner -verify StayOn.aab
+          keytool -printcert -jarfile StayOn.aab | tr -d ':[:blank:]' | grep -Fixi "SHA256$EXPECTED"
+          sha256sum StayOn.apk StayOn.aab > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: StayOn-apk
-          path: apps/mobile/StayOn.apk
-
-      - name: Publicar release
-        if: github.event_name == 'release'
-        uses: softprops/action-gh-release@v2
-        with:
-          files: apps/mobile/StayOn.apk
+          name: StayOn-candidato
+          path: |
+            apps/mobile/StayOn.apk
+            apps/mobile/StayOn.aab
+            apps/mobile/SHA256SUMS

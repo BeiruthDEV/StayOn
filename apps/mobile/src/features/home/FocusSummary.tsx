@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { AppText } from '@/components';
+import { AppText, Button } from '@/components';
 import { durationLabel } from '@/domain/usage';
-import { colors, motion } from '@/theme';
+import { colors } from '@/theme';
 
 type FocusSummaryProps = {
   /** Sessões de foco encerradas hoje. */
@@ -20,7 +20,7 @@ export function FocusSummary({ sessions, seconds, onSeeInsights }: FocusSummaryP
       <View style={styles.content}>
         {sessions === 0 ? (
           <AppText variant="supporting" color="textMuted">
-            Nenhuma sessão de foco hoje ainda. A primeira começa pela próxima ação.
+            Nenhuma sessão de foco hoje ainda.
           </AppText>
         ) : (
           <AppText variant="supporting" color="textMuted">
@@ -30,15 +30,7 @@ export function FocusSummary({ sessions, seconds, onSeeInsights }: FocusSummaryP
           </AppText>
         )}
 
-        <Pressable
-          onPress={onSeeInsights}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-        >
-          <AppText variant="captionMedium" style={styles.linkLabel}>
-            Ver insights
-          </AppText>
-        </Pressable>
+        <Button label="Ver insights" variant="link" onPress={onSeeInsights} style={styles.link} />
       </View>
     </View>
   );
@@ -60,13 +52,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   link: {
-    alignSelf: 'flex-start',
-    paddingTop: 8,
-  },
-  linkLabel: {
-    textDecorationLine: 'underline',
-  },
-  pressed: {
-    opacity: motion.pressedOpacity,
+    marginTop: 4,
   },
 });

@@ -1,3 +1,4 @@
+import { shiftDate, todayIso } from './clock';
 import { createId } from './id';
 
 /** Hábito acompanhado diariamente. */
@@ -8,6 +9,7 @@ export type Habit = {
   goal: string;
   /** Dias consecutivos cumpridos. */
   streak: number;
+  completedDates?: readonly string[];
   done: boolean;
   /** Progresso do dia em texto, ex.: "34/60 min". */
   progressLabel: string;
@@ -19,16 +21,31 @@ export function canToggleHabit(habit: Habit): boolean {
   return !habit.paused;
 }
 
-/** Alterna a conclusão de um hábito ativo, devolvendo uma nova lista. */
-export function toggleHabitDone(habits: readonly Habit[], id: string): Habit[] {
-  return habits.map((habit) =>
-    habit.id === id && canToggleHabit(habit) ? { ...habit, done: !habit.done } : habit,
-  );
+export function habitOn(habit: Habit, date: string): Habit {
+  const dates = new Set(habit.completedDates ?? []);
+  const done = dates.has(date);
+  let cursor = done ? date : shiftDate(date, -1);
+  let streak = 0;
+  while (dates.delete(cursor)) {
+    streak++;
+    cursor = shiftDate(cursor, -1);
+  }
+  return { ...habit, done, streak };
 }
 
-/** Define explicitamente a conclusão de um hábito (usado ao desfazer). */
-export function setHabitDone(habits: readonly Habit[], id: string, done: boolean): Habit[] {
-  return habits.map((habit) => (habit.id === id ? { ...habit, done } : habit));
+export function setHabitDone(habits: readonly Habit[], id: string, done: boolean, date = todayIso()): Habit[] {
+  return habits.map((habit) => {
+    if (habit.id !== id || !canToggleHabit(habit)) return habit;
+    const dates = new Set(habit.completedDates);
+    if (done) dates.add(date);
+    else dates.delete(date);
+    return habitOn({ ...habit, completedDates: [...dates] }, date);
+  });
+}
+
+export function toggleHabitDone(habits: readonly Habit[], id: string, date = todayIso()): Habit[] {
+  const habit = habits.find((item) => item.id === id);
+  return setHabitDone(habits, id, !habit?.completedDates?.includes(date), date);
 }
 
 /** Hábitos ativos exibidos na Home — o protótipo mostra os dois primeiros. */
@@ -43,6 +60,7 @@ export function createHabit(name: string, goal: string): Habit {
     name: name.trim(),
     goal: goal.trim(),
     streak: 0,
+    completedDates: [],
     done: false,
     progressLabel: goal.trim(),
     paused: false,
@@ -59,11 +77,11 @@ export function removeHabit(habits: readonly Habit[], id: string): Habit[] {
   return habits.filter((habit) => habit.id !== id);
 }
 
-/** Alterna entre pausado e ativo. Pausar também desmarca a conclusão do dia. */
+/** Alterna entre pausado e ativo. Preserva o histórico. */
 export function togglePaused(habits: readonly Habit[], id: string): Habit[] {
   return habits.map((habit) =>
     habit.id === id
-      ? { ...habit, paused: !habit.paused, done: habit.paused ? habit.done : false }
+      ? { ...habit, paused: !habit.paused }
       : habit,
   );
 }

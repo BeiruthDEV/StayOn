@@ -48,7 +48,7 @@ export function createKeyProvider({ read, write, random }: Deps): KeyProvider {
   return {
     get() {
       if (pending === null) {
-        pending = load().then((key) => {
+        pending = load().catch(() => null).then((key) => {
           // Falhou: a próxima chamada tenta de novo em vez de lembrar do erro.
           if (key === null) pending = null;
           return key;

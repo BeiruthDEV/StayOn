@@ -28,7 +28,7 @@ estimativa.
 Durante uma sessão, o app bloqueia os aplicativos que você escolher. Abrir o
 Instagram devolve você para a tela inicial até o tempo acabar.
 
-- **Gratuito, sem anúncios e sem cadastro.** Entrar pede só um nome.
+- **Gratuito, sem anúncios e sem cadastro.** O nome é opcional e fica no aparelho.
 - **Funciona offline.** Tudo o que você cria fica no próprio aparelho.
 - **Código aberto**, sob licença MIT.
 
@@ -55,9 +55,9 @@ Instagram devolve você para a tela inicial até o tempo acabar.
 
 ### Rodar o código
 
-O bloqueio depende de código nativo, então o app é **só Android** e **não roda
-no Expo Go**. Sem o módulo nativo ele ainda abre, mas com o bloqueio
-desativado. É preciso:
+O bloqueio depende de código nativo, então ele é **só Android** e **não roda no
+Expo Go**. Sem o módulo nativo o app ainda abre, com o bloqueio desativado. É o
+caso da versão web, que sobe com `npm start -- --web`. Para o Android é preciso:
 
 - Node 22 (versão em [`.nvmrc`](.nvmrc))
 - [Android Studio](https://developer.android.com/studio) com o Android SDK e
@@ -85,9 +85,21 @@ A primeira vez compila o projeto nativo e instala o app no aparelho. Depois,
 cd apps/mobile/android && ./gradlew :app:assembleRelease
 ```
 
-O arquivo sai em `app/build/outputs/apk/release/app-release.apk`, já assinado e
-com o JavaScript embutido. O workflow [`apk.yml`](.github/workflows/apk.yml)
-faz o mesmo no GitHub e anexa o APK a cada release publicada.
+O arquivo sai em `app/build/outputs/apk/release/app-release.apk`, com o
+JavaScript embutido. A versão de release exige uma chave própria e **não aceita
+a chave de teste**. Antes do comando, defina:
+
+| Variável | Conteúdo |
+|---|---|
+| `STAYON_KEYSTORE` | Caminho do arquivo da chave |
+| `STAYON_STORE_PASSWORD` | Senha do arquivo |
+| `STAYON_KEY_ALIAS` | Nome da chave |
+| `STAYON_KEY_PASSWORD` | Senha da chave |
+
+O workflow [`apk.yml`](.github/workflows/apk.yml) compila uma versão de teste a
+cada pull request que mexe no app. Disparado à mão no `main`, ele gera o APK e o
+AAB assinados, confere o certificado e os deixa como artefatos da execução.
+Publicar a release continua sendo um passo manual.
 
 ### Comandos
 
@@ -104,8 +116,8 @@ faz o mesmo no GitHub e anexa o APK a cada release publicada.
 | Camada | Tecnologia |
 |---|---|
 | Aplicativo | React Native 0.81 · Expo SDK 54 · TypeScript estrito |
-| Navegação | Expo Router (rotas por arquivo, grupos `(auth)` e `(app)`, rotas dinâmicas) |
-| Dados locais | AsyncStorage com os valores **cifrados** (XChaCha20-Poly1305) · chave e sessão no SecureStore |
+| Navegação | Expo Router (rotas por arquivo e rotas dinâmicas) |
+| Dados locais | AsyncStorage com os valores **cifrados** (XChaCha20-Poly1305) · chave no SecureStore, ou no IndexedDB na web |
 | Rede | `fetch` atrás de uma camada própria, com cache de validade (TTL) |
 | Bloqueio | Módulo nativo Android em Kotlin, usando um serviço de acessibilidade |
 | Qualidade | `node --test` via tsx · ESLint · GitHub Actions |
@@ -124,7 +136,7 @@ apps/mobile
     ├── services/    acesso à rede (api.ts) e feriados
     ├── state/       estado global, salvo no aparelho
     ├── storage/     armazenamento cifrado, SecureStore e cache com TTL
-    ├── theme/       cores, fontes e espaçamento
+    ├── theme/       cores (60% preto, 30% branco, 10% âmbar), fontes e espaçamento
     └── icons/       ícones SVG
 ```
 
@@ -134,18 +146,17 @@ A pasta `android/` é gerada por `npx expo prebuild` e não fica no repositório
 
 | Rota | Tela |
 |---|---|
-| `/login` | Entrada por nome |
 | `/` | Início: tarefas do dia, próxima ação, hábitos e resumo de foco |
 | `/routine` | Rotina semanal |
 | `/planner` | Agenda do dia em blocos |
 | `/focus` | Cronômetro de foco |
 | `/insights` | Números do dia e da semana |
-| `/profile` | Nome, preferências, sair e apagar dados |
-| `/dates` | Calendário e compromissos |
+| `/profile` | Nome, preferências e apagar dados |
+| `/dates` | Calendário e compromissos, com edição e reagendamento |
 | `/habits` | Hábitos |
 | `/blocked-apps` | Aplicativos bloqueados na sessão |
 | `/feriados` e `/feriado/[date]` | Feriados nacionais e detalhe |
-| `/task/[id]` | Detalhe da tarefa |
+| `/task/[id]` | Detalhe da tarefa: concluir, editar e iniciar o foco nela |
 | `/onboarding` | Configuração inicial: nome e áreas de foco |
 
 O app começa vazio: tudo o que aparece foi você quem criou.
@@ -158,9 +169,11 @@ ainda não terminou, o serviço devolve você para a tela inicial. Ele não lê 
 conteúdo da tela, só o nome do pacote que abriu.
 
 O horário de término fica salvo no aparelho. O bloqueio expira sozinho mesmo
-que o StayOn seja fechado no meio da sessão, e fechar o app à força não libera
-nada. No Perfil, o nível de intervenção define o comportamento: **Rígido**
-fecha o aplicativo bloqueado na hora; **Suave** só avisa.
+que o StayOn seja fechado no meio da sessão, e tirar o app dos recentes não
+libera nada. **Forçar parada** nos ajustes do Android, sim, desliga o serviço até
+você reativar a permissão; nenhum app consegue impedir isso. No Perfil, o nível
+de intervenção define o comportamento: **Rígido** volta para a tela inicial;
+**Suave** só avisa.
 
 ## Segurança e privacidade
 
@@ -172,8 +185,10 @@ fecha o aplicativo bloqueado na hora; **Suave** só avisa.
   um dado alterado ou copiado para outra chave de armazenamento é recusado.
 - **A chave fica no cofre do sistema.** Uma chave de 256 bits é gerada no
   próprio aparelho e guardada no SecureStore (Keystore no Android, Keychain no
-  iOS). Ela nunca vai para o AsyncStorage. O nome do usuário (a sessão) também
-  fica no SecureStore.
+  iOS). Ela nunca vai para o AsyncStorage.
+- **Na web a proteção é menor.** A chave fica no IndexedDB, separada dos
+  registros, mas o navegador não oferece um cofre equivalente: quem acessa aquele
+  perfil do navegador consegue abrir os dados.
 - **Falha segura.** Se o cofre estiver indisponível, o app não grava em texto
   puro e não cria outra chave, o que tornaria ilegível o que já foi salvo.
   Apagar os dados destrói a chave, e o que sobrar no disco vira lixo.
@@ -184,8 +199,8 @@ fecha o aplicativo bloqueado na hora; **Suave** só avisa.
   mensagens de erro não expõem a URL.
 - **Entrada externa é validada.** Parâmetros de rota, como a data do feriado,
   passam por validação antes de serem usados.
-- **Sair limpa o rastro.** Encerrar a sessão apaga o nome do cofre e o cache de
-  rede.
+- **Arquivo importado não fica para trás.** A cópia temporária da rotina em TXT ou
+  PDF é apagada assim que o texto é lido.
 - **O que não é cifrado:** o cache dos feriados (dado público) e o estado do
   bloqueio no lado nativo (nomes dos pacotes bloqueados e o horário de término),
   que ficam em armazenamento privado do app. Quem tem acesso root ao aparelho
@@ -202,7 +217,8 @@ npm test
 
 Os testes cobrem a lógica sem interface: validação do JSON da API, camada de
 rede (HTTPS, status HTTP, tempo limite, resposta inválida), cache com validade e
-modo offline, e a sessão do usuário. A cada pull request e a cada push no
+modo offline, armazenamento cifrado e migrações, sessão de foco, calendário,
+hábitos, agenda, compromissos e histórico da rotina. A cada pull request e a cada push no
 `main`, o workflow [`ci.yml`](.github/workflows/ci.yml) roda tipos, lint e
 testes.
 
