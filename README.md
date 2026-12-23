@@ -99,7 +99,10 @@ a chave de teste**. Antes do comando, defina:
 O workflow [`apk.yml`](.github/workflows/apk.yml) compila uma versão de teste a
 cada pull request que mexe no app. Disparado à mão no `main`, ele gera o APK e o
 AAB assinados, confere o certificado e os deixa como artefatos da execução.
-Publicar a release continua sendo um passo manual.
+Ao publicar uma release com a tag correspondente à versão do app, o workflow
+anexa o `StayOn.apk` automaticamente. Releases estáveis exigem a assinatura
+própria configurada em `android-release`. Pré-releases são apenas para testes
+e usam o certificado público de desenvolvimento da v1.3.0.
 
 ### Comandos
 

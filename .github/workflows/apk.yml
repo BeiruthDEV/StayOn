@@ -1,6 +1,8 @@
 name: Android
 
 on:
+  release:
+    types: [published]
   pull_request:
     paths:
       - 'apps/mobile/**'
@@ -30,11 +32,36 @@ jobs:
       - run: npm ci
       - run: npm run typecheck && npm run lint && npm test
       - run: npx expo prebuild --platform android --no-install
-      - run: cd android && ./gradlew :app:assembleDebug --no-daemon
+      - if: github.event_name != 'release'
+        run: cd android && ./gradlew :app:assembleDebug --no-daemon
+      - if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "$TAG" = "v$(node -p 'require("./app.json").expo.version')"
+      - name: APK de teste compatível com a v1.3.0
+        if: github.event_name == 'release' && github.event.release.prerelease
+        env:
+          STAYON_STORE_PASSWORD: android
+          STAYON_KEY_ALIAS: androiddebugkey
+          STAYON_KEY_PASSWORD: android
+        run: |
+          set -euo pipefail
+          export STAYON_KEYSTORE="$PWD/android/app/debug.keystore"
+          (cd android && ./gradlew :app:assembleRelease --no-daemon)
+          cp android/app/build/outputs/apk/release/app-release.apk StayOn.apk
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" verify --print-certs StayOn.apk > cert.txt
+          grep -Fxi "Signer #1 certificate SHA-256 digest: fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c" cert.txt
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'release' && github.event.release.prerelease
+        with:
+          name: StayOn-teste
+          path: apps/mobile/StayOn.apk
+          if-no-files-found: error
 
   candidate:
     needs: verify
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'release' && !github.event.release.prerelease)
     environment: android-release
     runs-on: ubuntu-latest
     defaults:
@@ -83,3 +110,21 @@ jobs:
             apps/mobile/StayOn.apk
             apps/mobile/StayOn.aab
             apps/mobile/SHA256SUMS
+
+  publish:
+    needs: [verify, candidate]
+    if: >-
+      always() && github.event_name == 'release' && needs.verify.result == 'success' &&
+      (github.event.release.prerelease || needs.candidate.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ github.event.release.prerelease && 'StayOn-teste' || 'StayOn-candidato' }}
+      - name: Anexar APK à versão publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" StayOn.apk --repo "$GITHUB_REPOSITORY" --clobber
