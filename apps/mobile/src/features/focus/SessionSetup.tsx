@@ -15,7 +15,7 @@ type SessionSetupProps = {
   onChangeMinutes: (minutes: string) => void;
   /** Mensagem de erro do campo de duração. */
   error?: string | undefined;
-  /** Próximo bloco da agenda, oferecido como atalho. */
+  /** Iniciar bloco da agenda, oferecido como atalho. */
   block?: TimeBlock | undefined;
   onUseBlock: (block: TimeBlock) => void;
   onStart: () => void;
@@ -88,7 +88,7 @@ export function SessionSetup({
           title="Apps bloqueados"
           subtitle={
             blockedCount === 0
-              ? 'Nenhum escolhido — nada será barrado'
+              ? 'Só cronômetro · configurar bloqueio'
               : `${blockedCount} ${blockedCount === 1 ? 'aplicativo' : 'aplicativos'} durante a sessão`
           }
           onPress={onOpenBlocked}
@@ -101,7 +101,7 @@ export function SessionSetup({
       {block ? (
         <View style={styles.blockArea}>
           <AppText variant="overlineSmall" color="textDim" style={styles.blockTitle}>
-            Próximo bloco da agenda
+            Iniciar bloco da agenda
           </AppText>
 
           <Pressable

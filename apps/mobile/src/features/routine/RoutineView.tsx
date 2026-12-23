@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -11,12 +11,14 @@ import {
   Progress,
   SectionHeader,
 } from '@/components';
-import { rangeLabel, todayIso } from '@/domain/clock';
+import { useClock } from '@/hooks/useClock';
+import { rangeLabel } from '@/domain/clock';
 import {
   dayScore,
   isDone,
   itemsForWeekday,
   pastWeeks,
+  planOn,
   percentOf,
   weekDates,
   weekdayOf,
@@ -36,12 +38,13 @@ import { RoutineItemSheet } from './RoutineItemSheet';
  * Cada data começa sem nada marcado e os dias anteriores viram histórico.
  */
 export function RoutineView() {
-  const { items, log, toggle, hydrated } = useRoutine();
+  const { items, plans, log, toggle, hydrated } = useRoutine();
   const { showToast } = useToast();
 
-  const today = todayIso();
+  const { today } = useClock();
   const dates = useMemo(() => weekDates(today), [today]);
   const [selected, setSelected] = useState(today);
+  useEffect(() => setSelected(today), [today]);
 
   const [importOpen, setImportOpen] = useState(false);
   const [copyOpen, setCopyOpen] = useState(false);
@@ -49,9 +52,9 @@ export function RoutineView() {
   const [editing, setEditing] = useState<RoutineItem | undefined>(undefined);
 
   const selectedWeekday = weekdayOf(selected);
-  const dayItems = useMemo(() => itemsForWeekday(items, selectedWeekday), [items, selectedWeekday]);
-  const week = useMemo(() => weekScoreUntil(items, log, today), [items, log, today]);
-  const history = useMemo(() => pastWeeks(items, log, today, 4), [items, log, today]);
+  const dayItems = useMemo(() => itemsForWeekday(planOn(plans, selected), selectedWeekday), [plans, selected, selectedWeekday]);
+  const week = useMemo(() => weekScoreUntil(plans, log, today), [plans, log, today]);
+  const history = useMemo(() => pastWeeks(plans, log, today, 4), [plans, log, today]);
   const isFuture = selected > today;
 
   const handleToggle = (item: RoutineItem) => {
@@ -74,7 +77,7 @@ export function RoutineView() {
 
   if (!hydrated) return null;
 
-  if (items.length === 0) {
+  if (!items.length && !week.total && !history.length) {
     return (
       <>
         <EmptyState
@@ -119,13 +122,13 @@ export function RoutineView() {
         </AppText>
       </View>
       <View style={styles.progress}>
-        <Progress percent={percentOf(week)} />
+        <Progress percent={percentOf(week)} tone="accent" />
       </View>
 
       <View style={styles.days}>
         {dates.map((date) => {
           const active = date === selected;
-          const score = dayScore(items, log, date);
+          const score = dayScore(plans, log, date);
           const past = date < today;
           const complete = score.total > 0 && score.done === score.total;
 
@@ -134,11 +137,14 @@ export function RoutineView() {
               key={date}
               onPress={() => setSelected(date)}
               accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
+              aria-selected={active}
               accessibilityLabel={`${weekdayShort(weekdayOf(date))}, ${score.done} de ${score.total}`}
               style={[styles.day, active && styles.dayActive, date === today && styles.dayToday]}
             >
-              <AppText variant="captionMedium" color={active ? 'text' : 'textDim'}>
+              <AppText
+                variant="captionMedium"
+                color={date === today ? 'accent' : active ? 'text' : 'textDim'}
+              >
                 {weekdayShort(weekdayOf(date))}
               </AppText>
               <AppText
@@ -159,16 +165,15 @@ export function RoutineView() {
           {weekdayShort(selectedWeekday)}
           {selected === today ? ' · hoje' : ''}
         </AppText>
-        <Button label="+ Bloco" variant="ghost" onPress={openNew} />
-        {dayItems.length > 0 ? (
+        {selected >= today && <Button label="+ Bloco" variant="link" onPress={openNew} />}
+        {selected >= today && dayItems.length > 0 ? (
           <Button label="Copiar dia" variant="ghost" onPress={() => setCopyOpen(true)} />
         ) : null}
       </View>
 
       {dayItems.length === 0 ? (
         <AppText variant="supporting" color="textDim" style={styles.dayEmpty}>
-          Nenhum bloco na {weekdayShort(selectedWeekday).toLowerCase()}. Toque em + Bloco, ou abra
-          outro dia e use Copiar dia.
+          Nenhum bloco neste dia. {selected >= today && 'Toque em + Bloco ou copie outro dia.'}
         </AppText>
       ) : null}
 
@@ -176,47 +181,50 @@ export function RoutineView() {
         const done = isDone(log, selected, item.id);
 
         return (
-          <Pressable
-            key={item.id}
-            onPress={() => handleToggle(item)}
-            onLongPress={() => openEdit(item)}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: done, disabled: isFuture }}
-            accessibilityLabel={`${item.start} a ${item.end}, ${item.title}`}
-            accessibilityHint="Toque para marcar como feito"
-            style={({ pressed }) => [
-              styles.row,
-              isFuture && styles.rowFuture,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Checkbox checked={done} />
-            <View style={styles.rowBody}>
-              <AppText variant="caption" color="textDim">
-                {item.start} – {item.end}
-              </AppText>
-              <AppText
-                variant="bodyStrong"
-                color={done ? 'textMuted' : 'text'}
-                style={done && styles.doneTitle}
-              >
-                {item.title}
-              </AppText>
-            </View>
-            <Chip label={item.tag} tone="outline" />
-            <IconButton
-              name="chevronRight"
-              onPress={() => openEdit(item)}
-              accessibilityLabel={`Editar ${item.title}`}
-              size={18}
-              style={styles.edit}
-            />
-          </Pressable>
+          <View key={item.id} style={styles.row}>
+            <Pressable
+              onPress={() => handleToggle(item)}
+              onLongPress={selected >= today ? () => openEdit(item) : undefined}
+              accessibilityRole="checkbox"
+              aria-checked={done}
+              aria-disabled={isFuture}
+              accessibilityLabel={`${item.start} a ${item.end}, ${item.title}`}
+              accessibilityHint="Toque para marcar como feito"
+              style={({ pressed }) => [
+                styles.rowTouch,
+                isFuture && styles.rowFuture,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Checkbox checked={done} />
+              <View style={styles.rowBody}>
+                <AppText variant="caption" color="textDim">
+                  {item.start} – {item.end}
+                </AppText>
+                <AppText
+                  variant="bodyStrong"
+                  color={done ? 'textMuted' : 'text'}
+                  style={done && styles.doneTitle}
+                >
+                  {item.title}
+                </AppText>
+              </View>
+              <Chip label={item.tag} tone="outline" />
+            </Pressable>
+            {selected >= today ? (
+              <IconButton
+                name="edit"
+                onPress={() => openEdit(item)}
+                accessibilityLabel={`Editar ${item.title}`}
+                size={18}
+              />
+            ) : null}
+          </View>
         );
       })}
 
       <AppText variant="caption" color="textDim" style={styles.hint}>
-        Toque no bloco para marcar. Na seta, para editar.
+        Toque no bloco para marcar. {selected >= today && 'No lápis, para editar.'}
       </AppText>
 
       <View style={styles.actions}>
@@ -297,7 +305,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
   },
   dayToday: {
-    borderColor: colors.textDim,
+    borderColor: colors.accentBorder,
   },
   emptyActions: {
     gap: spacing.md,
@@ -311,9 +319,6 @@ const styles = StyleSheet.create({
   dayTitle: {
     flex: 1,
   },
-  edit: {
-    marginRight: -spacing.md,
-  },
   hint: {
     marginTop: spacing.md,
   },
@@ -324,9 +329,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xl,
-    paddingVertical: spacing.lg,
     borderBottomWidth: 1,
     borderBottomColor: colors.hairline,
+  },
+  rowTouch: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xl,
+    paddingVertical: spacing.lg,
   },
   rowFuture: {
     opacity: 0.55,

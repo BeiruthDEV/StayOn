@@ -16,6 +16,14 @@
       "supportsTablet": false
     },
     "android": {
+      "allowBackup": false,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ],
       "package": "com.beiruthdev.stayon",
       "adaptiveIcon": {
         "backgroundColor": "#050505",
@@ -37,7 +45,8 @@
           "imageWidth": 170
         }
       ],
-      "expo-secure-store"
+      ["expo-secure-store", { "configureAndroidBackup": false }],
+      "./plugins/withRelease"
     ],
     "experiments": {
       "typedRoutes": true

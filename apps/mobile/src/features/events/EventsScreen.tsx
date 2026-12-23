@@ -11,8 +11,9 @@ import {
   ScreenHeader,
   SectionHeader,
 } from '@/components';
-import { todayIso } from '@/domain/clock';
+import { monthOf, shiftMonth } from '@/domain/calendar';
 import { filterEvents, markedDates, type CalendarEvent, type EventCategory } from '@/domain/event';
+import { useClock } from '@/hooks/useClock';
 import { Icon } from '@/icons';
 import { useEvents, useToast } from '@/state';
 import { colors, spacing } from '@/theme';
@@ -29,18 +30,20 @@ export function EventsScreen() {
   const { showToast } = useToast();
   const { events, remove, restoreRemoved } = useEvents();
 
-  const today = todayIso();
+  const { today } = useClock();
   const [selected, setSelected] = useState(today);
-  const [month, setMonth] = useState(() => {
-    const now = new Date();
-    return { year: now.getFullYear(), month: now.getMonth() };
-  });
+  const [month, setMonth] = useState(() => monthOf(today));
   const [categories, setCategories] = useState<ReadonlySet<EventCategory>>(new Set());
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [editing, setEditing] = useState<CalendarEvent | undefined>(undefined);
 
-  const visibleEvents = useMemo(() => filterEvents(events, categories), [events, categories]);
-  const marked = useMemo(() => markedDates(events), [events]);
-  const upNext = useMemo(() => events.find((event) => event.date >= today), [events, today]);
+  const visibleEvents = useMemo(
+    () => filterEvents(events, categories).filter((event) => event.date >= today),
+    [events, categories, today],
+  );
+  const past = filterEvents(events, categories).filter((event) => event.date < today).reverse();
+  const marked = useMemo(() => markedDates(visibleEvents), [visibleEvents]);
+  const upNext = visibleEvents[0];
 
   const toggleCategory = useCallback((category: EventCategory) => {
     setCategories((current) => {
@@ -54,12 +57,16 @@ export function EventsScreen() {
     });
   }, []);
 
-  const shiftMonth = useCallback((delta: number) => {
-    setMonth((current) => {
-      const next = new Date(current.year, current.month + delta, 1);
-      return { year: next.getFullYear(), month: next.getMonth() };
-    });
-  }, []);
+  const showMonth = (delta: number) => {
+    const next = shiftMonth(month, delta);
+    setMonth(next);
+    setSelected(`${next.year}-${String(next.month + 1).padStart(2, '0')}-01`);
+  };
+
+  const openSheet = (event?: CalendarEvent) => {
+    setEditing(event);
+    setSheetOpen(true);
+  };
 
   const handleRemove = useCallback(
     (event: CalendarEvent) => {
@@ -90,7 +97,7 @@ export function EventsScreen() {
 
       <Button
         label="Novo compromisso"
-        onPress={() => setSheetOpen(true)}
+        onPress={() => openSheet()}
         trailing={<Icon name="plus" size={16} strokeWidth={2} color={colors.onLight} />}
         style={styles.newEvent}
       />
@@ -102,9 +109,12 @@ export function EventsScreen() {
           selected={selected}
           today={today}
           marked={marked}
-          onSelect={setSelected}
-          onPreviousMonth={() => shiftMonth(-1)}
-          onNextMonth={() => shiftMonth(1)}
+          onSelect={(date) => {
+            setSelected(date);
+            setMonth(monthOf(date));
+          }}
+          onPreviousMonth={() => showMonth(-1)}
+          onNextMonth={() => showMonth(1)}
         />
       </View>
 
@@ -120,7 +130,11 @@ export function EventsScreen() {
 
       {upNext ? (
         <View style={styles.block}>
-          <UpNextCard event={upNext} onRemove={() => handleRemove(upNext)} />
+          <UpNextCard
+            event={upNext}
+            onEdit={() => openSheet(upNext)}
+            onRemove={() => handleRemove(upNext)}
+          />
         </View>
       ) : null}
 
@@ -143,16 +157,40 @@ export function EventsScreen() {
       ) : visibleEvents.length === 0 ? (
         <EmptyState
           icon="calendar"
-          title="Nada nesses filtros"
-          description="Marque Todos os eventos para ver a agenda inteira."
+          title="Sem compromissos futuros"
+          description="Escolha uma data para agendar ou revise os filtros."
         />
       ) : (
         visibleEvents.map((event) => (
-          <EventRow key={event.id} event={event} onRemove={() => handleRemove(event)} />
+          <EventRow
+            key={event.id}
+            event={event}
+            onEdit={() => openSheet(event)}
+            onRemove={() => handleRemove(event)}
+          />
         ))
       )}
 
-      <EventSheet visible={sheetOpen} date={selected} onClose={() => setSheetOpen(false)} />
+      {past.length > 0 && (
+        <>
+          <SectionHeader title="Anteriores" style={styles.sectionHeader} />
+          {past.map((event) => (
+            <EventRow
+              key={event.id}
+              event={event}
+              onEdit={() => openSheet(event)}
+              onRemove={() => handleRemove(event)}
+            />
+          ))}
+        </>
+      )}
+
+      <EventSheet
+        visible={sheetOpen}
+        event={editing}
+        date={selected}
+        onClose={() => setSheetOpen(false)}
+      />
     </Screen>
   );
 }

@@ -1,56 +1,66 @@
-import { StyleSheet, TextInput } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
-import { AppText } from '@/components';
-import { colors, fontFamily, radius, spacing } from '@/theme';
+import { TextField } from '@/components';
 
 type ReflectionFieldProps = {
   label: string;
   placeholder: string;
   value: string;
-  onChangeText: (text: string) => void;
+  onSave: (text: string) => void;
 };
 
-/** Campo de texto livre das perguntas de reflexão da semana. */
-export function ReflectionField({
-  label,
-  placeholder,
-  value,
-  onChangeText,
-}: ReflectionFieldProps) {
+/** Espera entre a última tecla e a gravação. */
+const SAVE_DELAY = 500;
+
+/**
+ * Campo de texto livre das perguntas de reflexão da semana.
+ *
+ * Gravar significa cifrar todas as reflexões, então a escrita espera uma pausa
+ * na digitação. Sair do campo, da tela ou do aplicativo grava na hora, para
+ * nada se perder.
+ */
+export function ReflectionField({ label, placeholder, value, onSave }: ReflectionFieldProps) {
+  const [text, setText] = useState(value);
+  const pending = useRef<string | undefined>(undefined);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const save = useRef(onSave);
+
+  useEffect(() => {
+    save.current = onSave;
+  }, [onSave]);
+
+  const flush = useCallback(() => {
+    clearTimeout(timer.current);
+    if (pending.current === undefined) return;
+    const next = pending.current;
+    pending.current = undefined;
+    save.current(next);
+  }, []);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') flush();
+    });
+    return () => {
+      subscription.remove();
+      flush();
+    };
+  }, [flush]);
+
   return (
-    <>
-      <AppText variant="overlineSmall" color="textDim" style={styles.label}>
-        {label}
-      </AppText>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.textFaint}
-        multiline
-        textAlignVertical="top"
-        accessibilityLabel={label}
-        style={styles.input}
-      />
-    </>
+    <TextField
+      label={label}
+      placeholder={placeholder}
+      value={text}
+      multiline
+      onChangeText={(next) => {
+        setText(next);
+        pending.current = next;
+        clearTimeout(timer.current);
+        timer.current = setTimeout(flush, SAVE_DELAY);
+      }}
+      onBlur={flush}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  label: {
-    marginBottom: spacing.md,
-  },
-  input: {
-    minHeight: 96,
-    padding: spacing.xxl,
-    marginBottom: spacing.section,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    color: colors.text,
-    fontFamily: fontFamily.regular,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-});

@@ -1,84 +1,142 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { gradients, motion, radius, shadows } from '@/theme';
+import { colors, gradients, motion, radius, shadows } from '@/theme';
 
 import { AppText } from './AppText';
 
 type ButtonProps = {
   label: string;
   onPress: () => void;
-  /** `primary` usa o gradiente claro; `ghost` é somente texto. */
-  variant?: 'primary' | 'ghost';
+  /**
+   * `primary` é a ação principal da tela, em âmbar — use uma por tela.
+   * `secondary` tem o mesmo tamanho, só com contorno.
+   * `danger` confirma algo que não dá para desfazer.
+   * `link` é texto âmbar que convida ao toque; `ghost` é texto neutro.
+   */
+  variant?: 'primary' | 'secondary' | 'danger' | 'link' | 'ghost';
+  /** Ação ainda indisponível, ex.: formulário sem o que salvar. */
+  disabled?: boolean;
   /** Conteúdo à direita do rótulo (ícone). */
   trailing?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 };
 
-/** Botão de ação. O primário reproduz o CTA claro do protótipo. */
-export function Button({ label, onPress, variant = 'primary', trailing, style }: ButtonProps) {
-  if (variant === 'ghost') {
+/** Botão de ação. */
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled = false,
+  trailing,
+  style,
+}: ButtonProps) {
+  if (variant === 'ghost' || variant === 'link') {
     return (
       <Pressable
         onPress={onPress}
+        disabled={disabled}
+        hitSlop={TEXT_HIT_SLOP}
         accessibilityRole="button"
-        style={({ pressed }) => [styles.ghost, pressed && styles.pressed, style]}
+        accessibilityState={{ disabled }}
+        style={({ pressed }) => [styles.textOnly, pressed && styles.pressed, style]}
       >
-        <AppText variant="captionMedium" color="textMuted">
+        <AppText variant="captionMedium" color={variant === 'link' ? 'accent' : 'textMuted'}>
           {label}
         </AppText>
       </Pressable>
     );
   }
 
+  const highlighted = variant === 'primary' && !disabled;
+  const content = (
+    <View style={styles.content}>
+      <AppText
+        variant="bodyStrong"
+        color={disabled ? 'textDim' : variant === 'secondary' ? 'text' : 'onLight'}
+      >
+        {label}
+      </AppText>
+      {trailing}
+    </View>
+  );
+
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled}
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
       style={({ pressed }) => [
-        shadows.cta,
-        styles.primaryWrapper,
-        pressed && styles.pressedPrimary,
+        styles.wrapper,
+        highlighted && shadows.cta,
+        pressed && styles.pressedSolid,
         style,
       ]}
     >
-      <LinearGradient colors={gradients.cta} style={styles.primary}>
-        <View style={styles.primaryContent}>
-          <AppText variant="bodyStrong" color="onLight">
-            {label}
-          </AppText>
-          {trailing}
+      {highlighted ? (
+        <LinearGradient colors={gradients.cta} style={[styles.surface, styles.primary]}>
+          {content}
+        </LinearGradient>
+      ) : (
+        <View
+          style={[
+            styles.surface,
+            variant === 'danger' && styles.danger,
+            variant === 'secondary' && styles.secondary,
+            disabled && styles.disabled,
+          ]}
+        >
+          {content}
         </View>
-      </LinearGradient>
+      )}
     </Pressable>
   );
 }
 
+/** Leva os botões só de texto até o alvo de toque mínimo recomendado. */
+const TEXT_HIT_SLOP = { top: 10, bottom: 10, left: 8, right: 8 } as const;
+
 const styles = StyleSheet.create({
-  primaryWrapper: {
+  wrapper: {
     borderRadius: radius.md,
   },
-  primary: {
+  surface: {
     height: 50,
     borderRadius: radius.md,
-    borderTopWidth: 1,
-    borderTopColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primaryContent: {
+  primary: {
+    borderTopWidth: 1,
+    borderTopColor: colors.accentHighlight,
+  },
+  secondary: {
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+  },
+  danger: {
+    backgroundColor: colors.dangerFill,
+  },
+  disabled: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceRaised,
+  },
+  content: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    paddingHorizontal: 16,
   },
-  ghost: {
+  textOnly: {
     alignSelf: 'flex-start',
     paddingVertical: 4,
   },
   pressed: {
     opacity: motion.pressedOpacity,
   },
-  pressedPrimary: {
+  pressedSolid: {
     opacity: 0.93,
     transform: [{ scale: motion.pressedScale }],
   },

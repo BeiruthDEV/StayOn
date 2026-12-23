@@ -7,13 +7,22 @@ import { createKeyProvider } from './keyProvider';
 import { allStorageKeys, type StorageKey } from './keys';
 import { readSecureStrict, removeSecure, secureKeys, writeSecure } from './secure';
 
-/**
- * Os dados do usuário são gravados cifrados (XChaCha20-Poly1305). A chave de
- * 256 bits nasce no aparelho, fica no SecureStore (Keystore/Keychain) e nunca
- * vai para o AsyncStorage. Veja `encryptedStore` para as regras de segurança.
- */
+import { todayIso } from '../domain/clock';
+import { defaultPreferences, type Preferences } from '../domain/preferences';
+import { parseSession } from '../domain/userSession';
+import { isEncrypted } from './crypto';
+import { migrate, validateStored } from './migrate';
+import { createWriteQueue } from './writeQueue';
+
 const dataKeys = createKeyProvider({
-  read: () => readSecureStrict(secureKeys.dataKey),
+  read: async () => {
+    const key = await readSecureStrict(secureKeys.dataKey);
+    if (key.ok && key.value === null) {
+      const rows = await AsyncStorage.multiGet([...allStorageKeys]);
+      if (rows.some(([, value]) => value !== null && isEncrypted(value))) return { ok: false };
+    }
+    return key;
+  },
   write: (value) => writeSecure(secureKeys.dataKey, value),
   random: getRandomBytes,
 });
@@ -28,35 +37,57 @@ const store = createEncryptedStore({
   random: getRandomBytes,
 });
 
-/**
- * Lê um valor salvo. Devolve `undefined` quando a chave não existe.
- *
- * Dado corrompido ou adulterado não derruba o aplicativo: a chave é descartada
- * e o chamador cai no valor inicial.
- */
-export function readValue<T>(key: StorageKey): Promise<T | undefined> {
-  return store.readValue<T>(key);
+/** Apaga tudo do aparelho. Não depende de os dados terem sido abertos. */
+export async function wipeStorage() {
+  await clearCache();
+  await AsyncStorage.multiRemove([...allStorageKeys]);
+  const remaining = await AsyncStorage.multiGet([...allStorageKeys]);
+  if (remaining.some(([, value]) => value !== null)) throw new Error('Remoção incompleta');
+  await removeSecure(secureKeys.session);
+  await removeSecure(secureKeys.dataKey);
+  dataKeys.reset();
 }
 
-/** Grava um valor cifrado. Falhas de escrita são silenciosas: o estado em memória segue válido. */
-export function writeValue<T>(key: StorageKey, value: T): Promise<void> {
-  return store.writeValue(key, value);
-}
-
-/**
- * Apaga todos os dados do StayOn no dispositivo.
- *
- * Remove também a chave de criptografia: o que sobrasse em disco passa a ser
- * ilegível, e a próxima gravação nasce com uma chave nova.
- */
-export async function clearAll(): Promise<void> {
-  try {
-    await AsyncStorage.multiRemove([...allStorageKeys]);
-    await clearCache();
-    await removeSecure(secureKeys.session);
-    await removeSecure(secureKeys.dataKey);
-    dataKeys.reset();
-  } catch {
-    // Nada a fazer: a próxima abertura simplesmente mantém os dados.
+export async function openStorage(onError: () => void) {
+  if (!(await dataKeys.get())) throw new Error('Cofre indisponível');
+  const memory = new Map<StorageKey, unknown>();
+  const today = todayIso();
+  for (const key of allStorageKeys) {
+    const old = await store.readValue(key, (value) => validateStored(key, value));
+    if (old === undefined) continue;
+    const value = migrate(key, old, today);
+    if (old !== value) await store.writeValue(key, value);
+    memory.set(key, value);
   }
+
+  // Consolida o antigo nome de entrada no perfil, sem substituir um nome já escolhido.
+  const session = await readSecureStrict(secureKeys.session);
+  if (!session.ok) throw new Error('Perfil indisponível');
+  if (session.value !== null) {
+    const profile = (memory.get('stayon:preferences') as Preferences | undefined) ?? defaultPreferences;
+    const legacy = parseSession(JSON.parse(session.value));
+    if (!profile.name && legacy) {
+      const updated = { ...profile, name: legacy.name };
+      await store.writeValue('stayon:preferences', updated);
+      memory.set('stayon:preferences', updated);
+    }
+    await removeSecure(secureKeys.session);
+  }
+
+  const queue = createWriteQueue(onError);
+  return {
+    memory,
+    save(key: StorageKey, value: unknown) {
+      memory.set(key, value);
+      queue.enqueue(() => store.writeValue(key, value));
+    },
+    retry: queue.retry,
+    async clear() {
+      await queue.stop();
+      await wipeStorage();
+      memory.clear();
+    },
+  };
 }
+
+export type LocalStorage = Awaited<ReturnType<typeof openStorage>>;

@@ -9,8 +9,7 @@ import type { SecureRead } from './keyProvider';
  * preferências ficam no AsyncStorage. O SecureStore guarda só texto curto
  * (≈2 KB por valor) e as chaves aceitam letras, números, ".", "-" e "_".
  *
- * Onde o SecureStore não existe (versão web), nada é gravado: é preferível
- * pedir o login de novo a deixar a sessão em texto puro no navegador.
+ * Na web o bundler seleciona secure.web.ts.
  */
 
 export const secureKeys = {
@@ -73,11 +72,7 @@ export async function writeSecure(key: SecureKey, value: string): Promise<boolea
 }
 
 export async function removeSecure(key: SecureKey): Promise<void> {
-  if (!(await available())) return;
-
-  try {
-    await SecureStore.deleteItemAsync(key, OPTIONS);
-  } catch {
-    // Sem acesso ao cofre não há o que apagar.
-  }
+  if (!(await available())) throw new Error('Cofre indisponível');
+  await SecureStore.deleteItemAsync(key, OPTIONS);
+  if (await SecureStore.getItemAsync(key, OPTIONS) !== null) throw new Error('Falha ao apagar');
 }

@@ -65,7 +65,7 @@ export function DayPicker({ label, value, onChange, multiple, error }: DayPicker
         </View>
       ) : null}
       {error !== undefined ? (
-        <AppText variant="caption" color="danger" style={styles.helper}>
+        <AppText variant="caption" color="danger" accessibilityRole="alert" style={styles.helper}>
           {error}
         </AppText>
       ) : null}

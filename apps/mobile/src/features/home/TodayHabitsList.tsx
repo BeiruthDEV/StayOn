@@ -16,7 +16,7 @@ export function TodayHabitsList({ habits, onToggleHabit, onSeeAll }: TodayHabits
       <SectionHeader
         title="Hábitos de hoje"
         style={styles.header}
-        action={<Button label="Ver todos" variant="ghost" onPress={onSeeAll} />}
+        action={<Button label="Ver todos" variant="link" onPress={onSeeAll} />}
       />
       {habits.length === 0 ? (
         <EmptyState
@@ -31,6 +31,7 @@ export function TodayHabitsList({ habits, onToggleHabit, onSeeAll }: TodayHabits
           key={habit.id}
           title={habit.name}
           completed={habit.done}
+          checked={habit.done}
           onPress={() => onToggleHabit(habit)}
           leading={<Checkbox checked={habit.done} />}
           trailing={

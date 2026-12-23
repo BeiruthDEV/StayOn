@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo } from 'react';
 
 import {
   addHabit,
+  habitOn,
   createHabit,
   editHabit,
   removeHabit,
@@ -10,6 +11,7 @@ import {
   togglePaused,
   type Habit,
 } from '@/domain/habit';
+import { useClock } from '@/hooks/useClock';
 import { storageKeys, usePersistentState } from '@/storage';
 
 type HabitsContextValue = {
@@ -25,7 +27,6 @@ type HabitsContextValue = {
   restoreRemoved: (habit: Habit) => void;
   /** Alterna entre pausado e ativo. */
   togglePause: (id: string) => void;
-  replaceAll: (habits: readonly Habit[]) => void;
 };
 
 const HabitsContext = createContext<HabitsContextValue | null>(null);
@@ -34,10 +35,13 @@ const HabitsContext = createContext<HabitsContextValue | null>(null);
 const NO_HABITS: readonly Habit[] = [];
 
 export function HabitsProvider({ children }: { children: React.ReactNode }) {
-  const { value: habits, setValue } = usePersistentState<readonly Habit[]>(
+  const { value: stored, setValue } = usePersistentState<readonly Habit[]>(
     storageKeys.habits,
     NO_HABITS,
   );
+
+  const { today } = useClock();
+  const habits = useMemo(() => stored.map((habit) => habitOn(habit, today)), [stored, today]);
 
   const toggleHabit = useCallback(
     (id: string) => setValue((current) => toggleHabitDone(current, id)),
@@ -79,11 +83,6 @@ export function HabitsProvider({ children }: { children: React.ReactNode }) {
     [setValue],
   );
 
-  const replaceAll = useCallback(
-    (next: readonly Habit[]) => setValue(() => next),
-    [setValue],
-  );
-
   const value = useMemo(
     () => ({
       habits,
@@ -94,7 +93,6 @@ export function HabitsProvider({ children }: { children: React.ReactNode }) {
       remove,
       restoreRemoved,
       togglePause,
-      replaceAll,
     }),
     [
       habits,
@@ -105,7 +103,6 @@ export function HabitsProvider({ children }: { children: React.ReactNode }) {
       remove,
       restoreRemoved,
       togglePause,
-      replaceAll,
     ],
   );
 

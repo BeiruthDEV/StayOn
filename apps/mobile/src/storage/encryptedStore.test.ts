@@ -43,21 +43,21 @@ describe('createEncryptedStore', () => {
     const { io, data } = memoryIO();
     const store = createEncryptedStore({ io, keys: fixedKeys(null), random });
 
-    await store.writeValue(TASKS, sample);
+    await assert.rejects(store.writeValue(TASKS, sample));
     assert.equal(data.size, 0);
   });
 
-  it('chave ausente: lê como vazio mas NÃO apaga o que está no disco', async () => {
+  it('chave ausente: informa erro e preserva o que está no disco', async () => {
     const { io, data } = memoryIO();
     await createEncryptedStore({ io, keys: fixedKeys(KEY), random }).writeValue(TASKS, sample);
     const before = data.get(TASKS);
 
     const locked = createEncryptedStore({ io, keys: fixedKeys(null), random });
-    assert.equal(await locked.readValue(TASKS), undefined);
+    await assert.rejects(locked.readValue(TASKS));
     assert.equal(data.get(TASKS), before);
   });
 
-  it('dado adulterado é descartado, sem derrubar o app', async () => {
+  it('dado adulterado é preservado para recuperação, sem derrubar o app', async () => {
     const { io, data } = memoryIO();
     const store = createEncryptedStore({ io, keys: fixedKeys(KEY), random });
     await store.writeValue(TASKS, sample);
@@ -65,8 +65,8 @@ describe('createEncryptedStore', () => {
     const raw = data.get(TASKS)!;
     data.set(TASKS, raw.slice(0, -2) + (raw.endsWith('00') ? '11' : '00'));
 
-    assert.equal(await store.readValue(TASKS), undefined);
-    assert.equal(data.has(TASKS), false);
+    await assert.rejects(store.readValue(TASKS));
+    assert.equal(data.has(TASKS), true);
   });
 
   it('texto cifrado copiado para outra chave de armazenamento é recusado', async () => {
@@ -75,7 +75,7 @@ describe('createEncryptedStore', () => {
     await store.writeValue(TASKS, sample);
 
     data.set('stayon:habits', data.get(TASKS)!);
-    assert.equal(await store.readValue('stayon:habits'), undefined);
+    await assert.rejects(store.readValue('stayon:habits'));
   });
 
   it('chave diferente (ex.: dados de outra instalação) não lê o dado', async () => {
@@ -83,7 +83,7 @@ describe('createEncryptedStore', () => {
     await createEncryptedStore({ io, keys: fixedKeys(KEY), random }).writeValue(TASKS, sample);
 
     const other = createEncryptedStore({ io, keys: fixedKeys(generateKey(random)), random });
-    assert.equal(await other.readValue(TASKS), undefined);
+    await assert.rejects(other.readValue(TASKS));
   });
 
   it('migra dado antigo em texto puro: lê e regrava cifrado', async () => {
@@ -101,19 +101,19 @@ describe('createEncryptedStore', () => {
     const { io, data } = memoryIO({ [TASKS]: legacy });
     const store = createEncryptedStore({ io, keys: fixedKeys(null), random });
 
-    assert.equal(await store.readValue(TASKS), undefined);
+    await assert.rejects(store.readValue(TASKS));
     assert.equal(data.get(TASKS), legacy);
   });
 
-  it('JSON antigo corrompido é descartado', async () => {
+  it('JSON antigo corrompido é preservado para recuperação', async () => {
     const { io, data } = memoryIO({ [TASKS]: '{quebrado' });
     const store = createEncryptedStore({ io, keys: fixedKeys(KEY), random });
 
-    assert.equal(await store.readValue(TASKS), undefined);
-    assert.equal(data.has(TASKS), false);
+    await assert.rejects(store.readValue(TASKS));
+    assert.equal(data.has(TASKS), true);
   });
 
-  it('falha de leitura ou escrita do disco não lança', async () => {
+  it('propaga falhas de leitura e escrita', async () => {
     const io: StoreIO = {
       get: async () => {
         throw new Error('disco');
@@ -125,8 +125,8 @@ describe('createEncryptedStore', () => {
     };
     const store = createEncryptedStore({ io, keys: fixedKeys(KEY), random });
 
-    assert.equal(await store.readValue(TASKS), undefined);
-    await store.writeValue(TASKS, sample);
+    await assert.rejects(store.readValue(TASKS));
+    await assert.rejects(store.writeValue(TASKS, sample));
   });
 });
 

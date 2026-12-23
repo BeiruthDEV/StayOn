@@ -1,5 +1,6 @@
 import type { IconName } from '@/icons';
 
+import { currentTime, todayIso } from './clock';
 import { createId } from './id';
 
 /** Situação de um bloco na agenda do dia. */
@@ -17,6 +18,7 @@ export type TimeBlock = {
   tag: string;
   icon: IconName;
   status: BlockStatus;
+  date: string;
 };
 
 /** Converte HH:MM em minutos desde a meia-noite. */
@@ -75,7 +77,7 @@ export function rescheduleBlock(
 ): TimeBlock[] {
   return sortByStart(
     blocks.map((block) => {
-      if (block.id !== id) return block;
+      if (block.id !== id || !canReschedule(block, newStart)) return block;
       return {
         ...block,
         start: newStart,
@@ -95,6 +97,7 @@ export function createBlock(
   icon: IconName,
 ): TimeBlock {
   return {
+    date: todayIso(),
     id: createId('block'),
     title: title.trim(),
     start,
@@ -130,8 +133,12 @@ export function completedBlocks(blocks: readonly TimeBlock[]): TimeBlock[] {
 }
 
 /** Próximo bloco ainda não realizado. */
-export function nextBlock(blocks: readonly TimeBlock[]): TimeBlock | undefined {
-  return sortByStart(blocks).find((block) => block.status === 'upcoming');
+export function nextBlock(blocks: readonly TimeBlock[], now = currentTime(), date = todayIso()): TimeBlock | undefined {
+  return sortByStart(blocks).find((block) => block.date === date && effectiveStatus(block, now) === 'upcoming');
+}
+
+export function canReschedule(block: TimeBlock, start: string): boolean {
+  return isValidTime(start) && durationOf(block) > 0 && toMinutes(start) + durationOf(block) < 1440;
 }
 
 /** Verdadeiro quando o horário de fim vem depois do de início. */

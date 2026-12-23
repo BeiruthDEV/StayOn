@@ -1,48 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { EXTENSION_MINUTES } from '@/domain/focusSession';
 import { storageKeys, usePersistentState } from '@/storage';
 
-/** Em que ponto a sessão está. */
-export type SessionStatus = 'idle' | 'running' | 'paused';
-
-/** O que uma sessão carrega, independente de estar correndo ou pausada. */
-type Active = {
-  /** No que a pessoa escolheu focar. */
-  label: string;
-  /** Duração total, já considerando as extensões. */
-  total: number;
-  /** Quantas vezes a sessão foi pausada — as interrupções da sessão. */
-  pauses: number;
-  /** Bloco da agenda vinculado, marcado como concluído no fim. */
-  blockId?: string;
-};
-
-/**
- * A sessão em andamento guarda o horário em que termina, e não quantos
- * segundos faltam. A diferença importa porque o cenário normal deste
- * aplicativo é a pessoa sair dele no meio da sessão para tentar abrir outro
- * app: com a tela em segundo plano o sistema estrangula o JavaScript, e uma
- * contagem feita de segundo em segundo atrasaria. Lendo o relógio, o tempo
- * restante está sempre correto, inclusive no instante em que a pessoa volta.
- *
- * Pausada, a sessão guarda o que sobrou; ao retomar, um novo horário de
- * término é calculado a partir dali.
- */
-type SessionState =
-  | { status: 'idle' }
-  | ({ status: 'running'; endsAt: number } & Active)
-  | ({ status: 'paused'; remaining: number } & Active);
-
-const IDLE: SessionState = { status: 'idle' };
-
-/** Segundos restantes do estado, medidos contra o relógio quando em andamento. */
-function remainingOf(state: SessionState, now: number): number {
-  if (state.status === 'idle') return 0;
-  if (state.status === 'paused') return state.remaining;
-  return Math.max(0, Math.round((state.endsAt - now) / 1000));
-}
+import { IDLE, remainingOf, sessionResult, type SessionState, type SessionStatus } from '@/domain/activeSession';
+import { createId } from '@/domain/id';
+import { durationLabel } from '@/domain/usage';
+import { useBlockedApps, useBlocks, useSessions, useToast } from '@/state';
 
 type FocusSession = {
   status: SessionStatus;
@@ -68,14 +33,26 @@ type FocusSession = {
   stop: () => void;
 };
 
-/**
- * Cronômetro regressivo da sessão de foco.
- *
- * A sessão fica salva no aparelho, e não apenas na memória da tela. Sem isso,
- * fechar o StayOn à força seria um jeito trivial de derrubar o bloqueio: o
- * aplicativo reabriria sem sessão nenhuma e liberaria tudo.
- */
-export function useFocusSession(): FocusSession {
+const FocusContext = createContext<FocusSession | null>(null);
+
+export function useFocusSession() {
+  const focus = useContext(FocusContext);
+  if (!focus) throw new Error('Sessão fora de FocusProvider');
+  return focus;
+}
+
+// O controle da sessão permanece ativo em todas as abas.
+export function FocusProvider({ children }: { children: React.ReactNode }) {
+  const value = useTimer();
+  return createElement(FocusContext.Provider, { value }, children);
+}
+
+function useTimer(): FocusSession {
+  const { sessions, record } = useSessions();
+  const { setStatus } = useBlocks();
+  const { showToast } = useToast();
+  const { startBlocking, stopBlocking } = useBlockedApps();
+  const closing = useRef<string | undefined>(undefined);
   const { value: state, setValue: setState, hydrated } = usePersistentState<SessionState>(
     storageKeys.focusSession,
     IDLE,
@@ -85,6 +62,33 @@ export function useFocusSession(): FocusSession {
   const running = state.status === 'running';
   const remaining = remainingOf(state, now);
   const finished = running && remaining === 0;
+  const endsAt = running ? state.endsAt : 0;
+  const recorded = state.status === 'idle' ? undefined : sessions.find((entry) => entry.id === state.id);
+
+  const stop = useCallback(() => {
+    if (state.status === 'idle' || closing.current === state.id) return;
+    closing.current = state.id;
+    const result = recorded ?? sessionResult(state, Date.now());
+    if (result) {
+      record(result);
+      if (result.outcome === 'completed' && state.blockId) setStatus(state.blockId, 'done');
+      const label = result.outcome === 'completed' ? 'Foco concluído' : 'Sessão interrompida';
+      showToast(label + ' · ' + durationLabel(result.seconds));
+    } else {
+      showToast('Sessão cancelada');
+    }
+    setState(IDLE);
+  }, [state, recorded, record, setStatus, showToast, setState]);
+
+  useEffect(() => {
+    if (finished || recorded) stop();
+  }, [finished, recorded, stop]);
+
+  useEffect(() => {
+    if (endsAt > Date.now() && !recorded) startBlocking(endsAt);
+    else stopBlocking();
+  }, [startBlocking, stopBlocking, endsAt, recorded, finished]);
+
 
   // Reler o relógio é o que redesenha a tela. Além do intervalo, o retorno do
   // aplicativo ao primeiro plano força uma leitura, para o número aparecer
@@ -111,6 +115,7 @@ export function useFocusSession(): FocusSession {
       setNow(agora);
       setState({
         status: 'running',
+        id: createId('session'),
         label,
         total: seconds,
         endsAt: agora + seconds * 1000,
@@ -128,7 +133,7 @@ export function useFocusSession(): FocusSession {
 
     setNow(agora);
     setState((current) => {
-      if (current.status === 'running') {
+      if (current.status === 'running' && current.endsAt > agora) {
         const { status, endsAt, ...resto } = current;
         return { ...resto, status: 'paused', remaining: remainingOf(current, agora), pauses: resto.pauses + 1 };
       }
@@ -148,11 +153,8 @@ export function useFocusSession(): FocusSession {
 
     setNow(agora);
     setState((current) => {
-      if (current.status === 'running') {
-        // Com o tempo já esgotado o término ficou no passado, e somar a partir
-        // dele daria menos que os minutos prometidos.
-        const partida = Math.max(current.endsAt, agora);
-        return { ...current, total: current.total + extra, endsAt: partida + extra * 1000 };
+      if (current.status === 'running' && current.endsAt > agora) {
+        return { ...current, total: current.total + extra, endsAt: current.endsAt + extra * 1000 };
       }
 
       if (current.status === 'paused') {
@@ -163,7 +165,6 @@ export function useFocusSession(): FocusSession {
     });
   }, [setState]);
 
-  const stop = useCallback(() => setState(IDLE), [setState]);
 
   const total = state.status === 'idle' ? 0 : state.total;
 

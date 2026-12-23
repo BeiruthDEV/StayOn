@@ -1,19 +1,21 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Chip } from '@/components';
+import { AppText, Chip, IconButton } from '@/components';
 import { scheduleLabel, type TimeBlock } from '@/domain/timeBlock';
 import { Icon } from '@/icons';
 import { colors, motion, radius, spacing } from '@/theme';
 
 type TimelineBlockProps = {
   block: TimeBlock;
+  /** O próximo bloco a cumprir ganha a barra âmbar. */
+  next?: boolean;
   onPress: (block: TimeBlock) => void;
-  /** Abre a edição — disparado pelo toque longo. */
-  onLongPress: (block: TimeBlock) => void;
+  /** Abre a edição, pelo lápis ou pelo toque longo. */
+  onEdit: (block: TimeBlock) => void;
 };
 
 /** Cartão de um bloco da agenda, com a barra de status à esquerda. */
-export function TimelineBlock({ block, onPress, onLongPress }: TimelineBlockProps) {
+export function TimelineBlock({ block, next = false, onPress, onEdit }: TimelineBlockProps) {
   const missed = block.status === 'missed';
   const done = block.status === 'done';
 
@@ -23,19 +25,22 @@ export function TimelineBlock({ block, onPress, onLongPress }: TimelineBlockProp
         {block.start}
       </AppText>
 
-      <Pressable
-        onPress={() => onPress(block)}
-        onLongPress={() => onLongPress(block)}
-        accessibilityRole="button"
-        style={({ pressed }) => [
-          styles.card,
-          missed && styles.cardMissed,
-          done && styles.cardDone,
-          pressed && styles.pressed,
-        ]}
-      >
-        <View style={[styles.accent, missed && styles.accentMissed, done && styles.accentDone]} />
-        <View style={styles.content}>
+      <View style={[styles.card, missed && styles.cardMissed, done && styles.cardDone]}>
+        <View
+          style={[
+            styles.bar,
+            next && styles.barNext,
+            missed && styles.barMissed,
+            done && styles.barDone,
+          ]}
+        />
+        <Pressable
+          onPress={() => onPress(block)}
+          onLongPress={() => onEdit(block)}
+          accessibilityRole="button"
+          accessibilityHint={block.status === 'upcoming' ? 'Prepara o foco neste bloco' : undefined}
+          style={({ pressed }) => [styles.content, pressed && styles.pressed]}
+        >
           <View style={styles.titleRow}>
             <Icon
               name={block.icon}
@@ -47,7 +52,7 @@ export function TimelineBlock({ block, onPress, onLongPress }: TimelineBlockProp
               variant="bodyStrong"
               color={done ? 'textMuted' : 'text'}
               numberOfLines={1}
-              style={missed && styles.missedTitle}
+              style={[styles.title, missed && styles.missedTitle]}
             >
               {block.title}
             </AppText>
@@ -58,8 +63,15 @@ export function TimelineBlock({ block, onPress, onLongPress }: TimelineBlockProp
           </AppText>
 
           <Chip label={block.tag} tone={missed ? 'danger' : 'neutral'} style={styles.tag} />
-        </View>
-      </Pressable>
+        </Pressable>
+        <IconButton
+          name="edit"
+          size={17}
+          onPress={() => onEdit(block)}
+          accessibilityLabel={`Editar ${block.title}`}
+          style={styles.edit}
+        />
+      </View>
     </View>
   );
 }
@@ -91,18 +103,22 @@ const styles = StyleSheet.create({
   cardDone: {
     backgroundColor: colors.background,
   },
-  accent: {
+  bar: {
     width: 3,
     backgroundColor: colors.fillLight,
   },
-  accentMissed: {
+  barNext: {
+    backgroundColor: colors.accent,
+  },
+  barMissed: {
     backgroundColor: colors.dangerFill,
   },
-  accentDone: {
+  barDone: {
     backgroundColor: colors.borderStrong,
   },
   content: {
     flex: 1,
+    minWidth: 0,
     paddingHorizontal: spacing.xxl,
     paddingVertical: spacing.xl,
   },
@@ -110,6 +126,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+  },
+  title: {
+    flexShrink: 1,
+  },
+  edit: {
+    alignSelf: 'flex-start',
+    padding: spacing.xl,
   },
   missedTitle: {
     textDecorationLine: 'line-through',

@@ -8,7 +8,7 @@
  * carrega um hash do conteúdo: mudou o arquivo, mudou o nome, então o que já
  * foi guardado nunca fica velho.
  */
-const CACHE = 'stayon-v1';
+const CACHE = 'stayon-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -16,7 +16,7 @@ self.addEventListener('activate', (evento) => {
   evento.waitUntil(
     caches
       .keys()
-      .then((nomes) => Promise.all(nomes.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
+      .then((nomes) => Promise.all(nomes.filter((n) => n.startsWith('stayon-') && n !== CACHE).map((n) => caches.delete(n))))
       .then(() => self.clients.claim()),
   );
 });

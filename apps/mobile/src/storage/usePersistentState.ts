@@ -1,56 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-
+import { useCallback, useState } from 'react';
 import type { StorageKey } from './keys';
-import { readValue, writeValue } from './storage';
+import { useStorage } from './StorageProvider';
 
-type PersistentState<T> = {
-  value: T;
-  setValue: (update: T | ((current: T) => T)) => void;
-  /** Falso até a primeira leitura do disco terminar. */
-  hydrated: boolean;
-};
+/** O provedor carrega e valida o disco antes de montar qualquer formulário. */
+export function usePersistentState<T>(key: StorageKey, initial: T) {
+  const { store } = useStorage();
+  const [fallback] = useState(() => initial);
+  const [value, setState] = useState(() => (store.memory.get(key) as T | undefined) ?? initial);
 
-/**
- * Estado que sobrevive ao fechamento do aplicativo.
- *
- * Renderiza com `initial` enquanto lê o disco e substitui pelo valor salvo
- * quando ele chega. Gravações posteriores não bloqueiam a interface.
- */
-export function usePersistentState<T>(key: StorageKey, initial: T): PersistentState<T> {
-  const [value, setState] = useState<T>(initial);
-  const [hydrated, setHydrated] = useState(false);
-  const hydratedRef = useRef(false);
+  const setValue = useCallback((update: T | ((current: T) => T)) => {
+    const current = (store.memory.get(key) as T | undefined) ?? fallback;
+    const next = typeof update === 'function' ? (update as (v: T) => T)(current) : update;
+    if (next === current) return;
+    store.save(key, next);
+    setState(next);
+  }, [store, key, fallback]);
 
-  useEffect(() => {
-    let active = true;
-
-    readValue<T>(key).then((stored) => {
-      if (!active) return;
-      if (stored !== undefined) setState(stored);
-      hydratedRef.current = true;
-      setHydrated(true);
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [key]);
-
-  const setValue = useCallback(
-    (update: T | ((current: T) => T)) => {
-      setState((current) => {
-        const next =
-          typeof update === 'function' ? (update as (current: T) => T)(current) : update;
-
-        // Só grava depois da hidratação, para não sobrescrever o disco com o
-        // valor inicial numa atualização disparada durante a leitura.
-        if (hydratedRef.current) void writeValue(key, next);
-
-        return next;
-      });
-    },
-    [key],
-  );
-
-  return { value, setValue, hydrated };
+  return { value, setValue, hydrated: true };
 }

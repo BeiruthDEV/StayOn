@@ -38,7 +38,7 @@ export function OptionPicker<T extends string>({
               key={option.value}
               onPress={() => onChange(option.value)}
               accessibilityRole="radio"
-              accessibilityState={{ selected }}
+              aria-checked={selected}
               style={({ pressed }) => [
                 styles.option,
                 selected && styles.optionSelected,

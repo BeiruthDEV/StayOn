@@ -13,7 +13,7 @@ const PERIODS = ['Hoje', 'Semana'] as const;
 /** Tela Insights: números do dia e o consolidado da semana, no mesmo lugar. */
 export function InsightsScreen() {
   const { sessions } = useSessions();
-  const { blocks } = useBlocks();
+  const { history: blocks } = useBlocks();
   const { tasks } = useTasks();
 
   const [period, setPeriod] = useState<(typeof PERIODS)[number]>('Hoje');

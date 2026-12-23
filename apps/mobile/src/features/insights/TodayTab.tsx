@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 
 import { AppText, Card, Progress } from '@/components';
-import { shiftDate, todayIso } from '@/domain/clock';
+import { useClock } from '@/hooks/useClock';
+import { shiftDate } from '@/domain/clock';
 import {
   barPercent,
   completedCount,
@@ -24,7 +25,7 @@ type TodayTabProps = {
 
 /** Aba Hoje: foco do dia, insight, últimos sete dias e tempo por área. */
 export function TodayTab({ sessions, doneTasks }: TodayTabProps) {
-  const today = todayIso();
+  const { today } = useClock();
   const todaySessions = sessionsOn(sessions, today);
 
   const secondsToday = totalFocusSeconds(todaySessions);
@@ -33,7 +34,10 @@ export function TodayTab({ sessions, doneTasks }: TodayTabProps) {
 
   const completed = completedCount(todaySessions);
   const abandoned = todaySessions.length - completed;
-  const completedShare = todaySessions.length === 0 ? 0 : (100 * completed) / todaySessions.length;
+  const completedSeconds = totalFocusSeconds(
+    todaySessions.filter((session) => session.outcome === 'completed'),
+  );
+  const abandonedSeconds = secondsToday - completedSeconds;
 
   const days = focusByDay(
     sessions,
@@ -41,7 +45,7 @@ export function TodayTab({ sessions, doneTasks }: TodayTabProps) {
   );
   const peakDay = peakSeconds(days);
 
-  const areas = focusByLabel(sessions).slice(0, 5);
+  const areas = focusByLabel(todaySessions).slice(0, 5);
   const peakArea = peakSeconds(areas);
 
   return (
@@ -81,14 +85,12 @@ export function TodayTab({ sessions, doneTasks }: TodayTabProps) {
           ) : (
             <>
               <View style={styles.splitBar}>
-                <View style={[styles.completed, { flex: Math.max(completedShare, 0.001) }]} />
-                <View
-                  style={[styles.abandoned, { flex: Math.max(100 - completedShare, 0.001) }]}
-                />
+                <View style={[styles.completed, { flex: completedSeconds }]} />
+                <View style={[styles.abandoned, { flex: abandonedSeconds }]} />
               </View>
               <View style={styles.legend}>
-                <Legend color={colors.fillLight} label={`Concluídas (${completed})`} />
-                <Legend color={colors.textDim} label={`Abandonadas (${abandoned})`} />
+                <Legend color={colors.fillLight} label={`Até o fim: ${completed} · ${durationLabel(completedSeconds)}`} />
+                <Legend color={colors.textDim} label={`Interrompidas: ${abandoned} · ${durationLabel(abandonedSeconds)}`} />
               </View>
             </>
           )}
@@ -132,7 +134,7 @@ export function TodayTab({ sessions, doneTasks }: TodayTabProps) {
                 </View>
                 <AppText
                   variant="caption"
-                  color={day.date === today ? 'text' : 'textDim'}
+                  color={day.date === today ? 'accent' : 'textDim'}
                   style={styles.axis}
                 >
                   {day.label}
@@ -145,12 +147,12 @@ export function TodayTab({ sessions, doneTasks }: TodayTabProps) {
 
       <Card>
         <AppText variant="sectionTitle" style={styles.areaTitle}>
-          Onde seu foco foi
+          Onde seu foco foi hoje
         </AppText>
 
         {areas.length === 0 ? (
           <AppText variant="supporting" color="textDim">
-            Ainda não há sessões suficientes para montar esta lista.
+            As sessões de hoje aparecem aqui, separadas por tarefa ou bloco.
           </AppText>
         ) : (
           areas.map((area) => (
@@ -293,7 +295,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.borderStrong,
   },
   barToday: {
-    backgroundColor: colors.fillLight,
+    backgroundColor: colors.accent,
   },
   axis: {
     marginTop: spacing.md,

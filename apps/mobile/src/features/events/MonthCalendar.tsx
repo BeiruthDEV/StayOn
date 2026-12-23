@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Card, IconButton } from '@/components';
+import { longDateLabel } from '@/domain/clock';
 import { buildMonthGrid, monthLabel, weekdayInitials } from '@/domain/calendar';
 import { colors, radius, spacing } from '@/theme';
 
@@ -76,7 +77,8 @@ export function MonthCalendar({
                 key={cell.date}
                 onPress={() => onSelect(cell.date)}
                 accessibilityRole="button"
-                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={longDateLabel(cell.date)}
+                aria-selected={isSelected}
                 style={styles.cellTouch}
               >
                 <View
@@ -88,7 +90,15 @@ export function MonthCalendar({
                 >
                   <AppText
                     variant={isSelected ? 'captionStrong' : 'caption'}
-                    color={isSelected ? 'onLight' : cell.inMonth ? 'text' : 'textFaint'}
+                    color={
+                      isSelected
+                        ? 'onLight'
+                        : isToday
+                          ? 'accent'
+                          : cell.inMonth
+                            ? 'text'
+                            : 'textFaint'
+                    }
                   >
                     {cell.day}
                   </AppText>
@@ -126,13 +136,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   weekday: {
-    width: CELL_SIZE,
+    flex: 1,
     textAlign: 'center',
     marginBottom: spacing.md,
   },
   cellTouch: {
     alignItems: 'center',
-    width: CELL_SIZE,
+    flex: 1,
     paddingVertical: spacing.xs,
   },
   cell: {
@@ -149,13 +159,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.fillLight,
   },
   dot: {
-    width: 3,
-    height: 3,
+    width: 4,
+    height: 4,
     marginTop: spacing.xxs,
     borderRadius: radius.pill,
     backgroundColor: colors.transparent,
   },
   dotVisible: {
-    backgroundColor: colors.textMuted,
+    backgroundColor: colors.accent,
   },
 });

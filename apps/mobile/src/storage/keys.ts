@@ -3,6 +3,7 @@
  * O prefixo evita colisão com outros dados no mesmo dispositivo.
  */
 export const storageKeys = {
+  blockingConsent: 'stayon:blockingConsent',
   tasks: 'stayon:tasks',
   habits: 'stayon:habits',
   blocks: 'stayon:blocks',

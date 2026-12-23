@@ -1,7 +1,7 @@
-import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Checkbox, EmptyState, IconButton, ListRow, SectionHeader } from '@/components';
+import { AppText, Checkbox, EmptyState, ListRow, SectionHeader } from '@/components';
 import type { Task } from '@/domain/task';
 
 type PriorityListProps = {
@@ -9,22 +9,15 @@ type PriorityListProps = {
   onToggleTask: (task: Task) => void;
   /** Abre o formulário de edição — disparado pelo toque longo. */
   onEditTask: (task: Task) => void;
-  onAddTask: () => void;
 };
 
 /** Seção "Prioridades" com as tarefas do dia. */
-export function PriorityList({ tasks, onToggleTask, onEditTask, onAddTask }: PriorityListProps) {
+export function PriorityList({ tasks, onToggleTask, onEditTask }: PriorityListProps) {
   const router = useRouter();
 
   return (
     <View>
-      <SectionHeader
-        title="Prioridades"
-        style={styles.header}
-        action={
-          <IconButton name="plus" onPress={onAddTask} accessibilityLabel="Adicionar tarefa" />
-        }
-      />
+      <SectionHeader title="Prioridades" style={styles.header} />
       {tasks.length === 0 ? (
         <EmptyState
           icon="check"
@@ -39,19 +32,15 @@ export function PriorityList({ tasks, onToggleTask, onEditTask, onAddTask }: Pri
           title={task.title}
           completed={task.done}
           strikethrough={task.done}
-          onPress={() =>
-            router.push({
-              pathname: '/task/[id]',
-              params: { id: task.id },
-            })
-          }
+          onPress={() => router.push({ pathname: '/task/[id]', params: { id: task.id } })}
           onLongPress={() => onEditTask(task)}
-          leading={
+          leadingAction={
             <Pressable
               onPress={() => onToggleTask(task)}
-              hitSlop={10}
-              accessibilityRole="button"
-              accessibilityLabel={task.done ? 'Desmarcar tarefa' : 'Concluir tarefa'}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 6 }}
+              accessibilityRole="checkbox"
+              aria-checked={task.done}
+              accessibilityLabel={`Concluir tarefa ${task.title}`}
             >
               <Checkbox checked={task.done} />
             </Pressable>

@@ -82,9 +82,34 @@ export function percentOf(score: Score): number {
   return Math.round((100 * score.done) / score.total);
 }
 
-/** Feitos e planejados de um dia. Só conta blocos que ainda existem na rotina. */
-export function dayScore(items: readonly RoutineItem[], log: RoutineLog, date: string): Score {
-  const planned = itemsForWeekday(items, weekdayOf(date));
+/** Cada alteração substitui o plano daquele dia sem reescrever dias anteriores. */
+export type RoutinePlans = Readonly<Record<string, readonly RoutineItem[]>>;
+
+export function planOn(plans: RoutinePlans, date: string): readonly RoutineItem[] {
+  const start = Object.keys(plans).filter((key) => key <= date).sort().pop();
+  return start ? plans[start] ?? [] : [];
+}
+
+export function importConflicts(incoming: readonly RoutineItem[], kept: readonly RoutineItem[]) {
+  const all = [...kept, ...incoming].sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start));
+  const added = new Set(incoming);
+  const conflicts: string[] = [];
+  let latest: RoutineItem | undefined;
+  let latestNew: RoutineItem | undefined;
+  for (const item of all) {
+    const other = added.has(item) ? latest : latestNew;
+    if (other && other.weekday === item.weekday && other.end > item.start) {
+      conflicts.push([weekdayShort(item.weekday), item.start, item.title, '×', other.title].join(' '));
+    }
+    if (!latest || item.weekday !== latest.weekday || item.end > latest.end) latest = item;
+    if (added.has(item) && (!latestNew || item.weekday !== latestNew.weekday || item.end > latestNew.end)) latestNew = item;
+  }
+  return conflicts;
+}
+
+export function dayScore(items: readonly RoutineItem[] | RoutinePlans, log: RoutineLog, date: string): Score {
+  const plan = Array.isArray(items) ? items : planOn(items as RoutinePlans, date);
+  const planned = itemsForWeekday(plan, weekdayOf(date));
   const done = planned.filter((item) => isDone(log, date, item.id)).length;
   return { done, total: planned.length };
 }
@@ -94,7 +119,7 @@ export function dayScore(items: readonly RoutineItem[], log: RoutineLog, date: s
  * de fora, para que terça de manhã não mostre a semana como 10% cumprida.
  */
 export function weekScoreUntil(
-  items: readonly RoutineItem[],
+  items: readonly RoutineItem[] | RoutinePlans,
   log: RoutineLog,
   today: string,
 ): Score {
@@ -117,7 +142,7 @@ export type WeekHistoryRow = { from: string; to: string; score: Score };
  * antes de a pessoa começar a usar a rotina.
  */
 export function pastWeeks(
-  items: readonly RoutineItem[],
+  items: readonly RoutineItem[] | RoutinePlans,
   log: RoutineLog,
   today: string,
   count: number,

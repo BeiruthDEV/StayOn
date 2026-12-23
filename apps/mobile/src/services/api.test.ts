@@ -121,6 +121,43 @@ describe('getJson', () => {
     assert.equal(failure.kind, 'timeout');
   });
 
+  it('mede o corpo recebido quando o servidor não informa o tamanho', async () => {
+    mock.method(globalThis, 'fetch', async () => jsonResponse({ ok: true, lixo: 'x'.repeat(1_000_001) }));
+    assert.deepEqual(await kindOf(getJson('/x', accept)), {
+      kind: 'invalid',
+      status: undefined,
+      message: 'Resposta grande demais.',
+    });
+  });
+
+  it('trata como tempo esgotado quando a rede trava no meio do corpo', async () => {
+    mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"ok":'));
+          init.signal?.addEventListener('abort', () =>
+            controller.error(new DOMException('abortado', 'AbortError')),
+          );
+        },
+      });
+      return new Response(body, { status: 200 });
+    });
+    assert.equal((await kindOf(getJson('/x', accept, { timeoutMs: 20 }))).kind, 'timeout');
+  });
+
+  it('trata como falha de rede quando a conexão cai no meio do corpo', async () => {
+    mock.method(globalThis, 'fetch', async () => {
+      const body = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode('{"ok":'));
+          controller.error(new TypeError('terminated'));
+        },
+      });
+      return new Response(body, { status: 200 });
+    });
+    assert.equal((await kindOf(getJson('/x', accept))).kind, 'network');
+  });
+
   it('não faz nenhuma chamada se o endereço base for inseguro', async () => {
     const fetchMock = mock.method(globalThis, 'fetch', async () => jsonResponse({ ok: true }));
     const original = process.env.EXPO_PUBLIC_API_URL;

@@ -1,17 +1,18 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppText, Card, Chip } from '@/components';
+import { AppText, Button, Card, Chip } from '@/components';
 import type { CalendarEvent } from '@/domain/event';
 import { Icon } from '@/icons';
 import { colors, motion, radius, spacing } from '@/theme';
 
 type UpNextCardProps = {
   event: CalendarEvent;
+  onEdit: () => void;
   onRemove: () => void;
 };
 
 /** Destaque do compromisso mais próximo. */
-export function UpNextCard({ event, onRemove }: UpNextCardProps) {
+export function UpNextCard({ event, onEdit, onRemove }: UpNextCardProps) {
   return (
     <Card>
       <View style={styles.header}>
@@ -44,14 +45,14 @@ export function UpNextCard({ event, onRemove }: UpNextCardProps) {
 
       <View style={styles.actions}>
         <Pressable
-          onPress={onRemove}
+          onPress={onEdit}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.join, pressed && styles.pressed]}
+          accessibilityLabel={`Editar ${event.title}`}
+          style={({ pressed }) => [styles.edit, pressed && styles.pressed]}
         >
-          <AppText variant="captionMedium" color="textMuted">
-            Remover
-          </AppText>
+          <AppText variant="captionMedium">Editar</AppText>
         </Pressable>
+        <Button label="Remover" variant="ghost" onPress={onRemove} style={styles.remove} />
       </View>
     </Card>
   );
@@ -83,7 +84,10 @@ const styles = StyleSheet.create({
     gap: spacing.xxl,
     marginTop: spacing.section,
   },
-  join: {
+  remove: {
+    alignSelf: 'center',
+  },
+  edit: {
     paddingHorizontal: spacing.section,
     paddingVertical: spacing.lg,
     borderRadius: radius.sm,

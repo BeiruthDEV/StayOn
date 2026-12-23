@@ -9,65 +9,36 @@ export type StoreIO = {
 
 type Deps = { io: StoreIO; keys: KeyProvider; random: RandomBytes };
 
-/**
- * Leitura e escrita de valores JSON cifrados.
- *
- * Princípios:
- * - Nunca grava em texto puro: sem chave, não grava (o estado em memória segue
- *   valendo nesta abertura).
- * - Nunca apaga dado por causa de falha do cofre: só descarta o que ficou
- *   comprovadamente ilegível (adulterado, formato inválido, chave errada).
- * - Dados antigos, gravados em texto puro por versões anteriores, são lidos uma
- *   última vez e regravados cifrados.
- */
+// Ausência é diferente de falha. Nunca descartar um original ilegível.
 export function createEncryptedStore({ io, keys, random }: Deps) {
-  async function discard(storageKey: string): Promise<void> {
-    await io.remove(storageKey).catch(() => undefined);
+  async function requireKey() {
+    const key = await keys.get();
+    if (!key) throw new Error('Chave local indisponível');
+    return key;
   }
 
   async function writeValue<T>(storageKey: string, value: T): Promise<void> {
-    try {
-      const key = await keys.get();
-      if (key === null) return;
-
-      const sealed = encryptText(JSON.stringify(value), key, storageKey, random);
-      await io.set(storageKey, sealed);
-    } catch {
-      // Sem espaço, sem cofre ou valor não serializável: o app segue funcionando.
-    }
+    const key = await requireKey();
+    const plain = JSON.stringify(value);
+    const sealed = encryptText(plain, key, storageKey, random);
+    await io.set(storageKey, sealed);
   }
 
-  async function readValue<T>(storageKey: string): Promise<T | undefined> {
-    let stored: string | null;
-    try {
-      stored = await io.get(storageKey);
-    } catch {
-      return undefined;
-    }
+  async function readValue<T>(storageKey: string, validate?: (data: unknown) => void): Promise<T | undefined> {
+    const stored = await io.get(storageKey);
     if (stored === null) return undefined;
-
-    const key = await keys.get().catch(() => null);
-    // Sem chave não dá para saber se o dado é bom: não mexe nele.
-    if (key === null) return undefined;
-
-    try {
-      if (isEncrypted(stored)) {
-        const plain = decryptText(stored, key, storageKey);
-        if (plain === null) {
-          await discard(storageKey);
-          return undefined;
-        }
-        return JSON.parse(plain) as T;
-      }
-
-      // Formato antigo (texto puro): lê e passa a guardar cifrado.
-      const legacy = JSON.parse(stored) as T;
-      await writeValue(storageKey, legacy);
-      return legacy;
-    } catch {
-      await discard(storageKey);
-      return undefined;
+    const key = await requireKey();
+    const legacy = !isEncrypted(stored);
+    const plain = legacy ? stored : decryptText(stored, key, storageKey);
+    if (plain === null) throw new Error('Não foi possível ler os dados locais');
+    const value = JSON.parse(plain) as T;
+    validate?.(value);
+    if (legacy) {
+      const sealed = encryptText(plain, key, storageKey, random);
+      if (decryptText(sealed, key, storageKey) !== plain) throw new Error('Falha na migração');
+      await io.set(storageKey, sealed);
     }
+    return value;
   }
 
   return { readValue, writeValue };

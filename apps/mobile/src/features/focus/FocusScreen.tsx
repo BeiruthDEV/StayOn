@@ -1,16 +1,16 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText, Chip, ProgressRing, Screen, StatTile } from '@/components';
-import { todayIso } from '@/domain/clock';
+import { useClock } from '@/hooks/useClock';
 import { elapsedPercent, formatRemaining } from '@/domain/focusSession';
 import { sessionsOn } from '@/domain/session';
-import { durationOf, nextBlock, type TimeBlock } from '@/domain/timeBlock';
+import { durationOf, nextBlock, effectiveStatus, type TimeBlock } from '@/domain/timeBlock';
 import { durationLabel } from '@/domain/usage';
 import { Icon } from '@/icons';
-import { useBlockedApps, useBlocks, usePreferences, useSessions, useToast } from '@/state';
-import { colors, motion, spacing } from '@/theme';
+import { useBlockedApps, useBlocks, usePreferences, useSessions, useTasks, useToast } from '@/state';
+import { colors, spacing } from '@/theme';
 
 import { SessionControls } from './SessionControls';
 import { SessionSetup } from './SessionSetup';
@@ -20,29 +20,20 @@ import { useFocusSession } from './useFocusSession';
 export function FocusScreen() {
   const router = useRouter();
   const { showToast } = useToast();
-  const { blocks, setStatus } = useBlocks();
-  const { sessions, record } = useSessions();
+  const { blocks } = useBlocks();
+  const { sessions } = useSessions();
   const { preferences } = usePreferences();
   const blocked = useBlockedApps();
 
   const session = useFocusSession();
 
-  // O bloqueio acompanha o estado da sessão em vez de ser ligado e desligado
-  // em cada ação: assim começar, pausar, retomar, estender e encerrar ficam
-  // cobertos por um caminho só, sem risco de alguma ação esquecer de avisar.
-  const { startBlocking, stopBlocking } = blocked;
-  useEffect(() => {
-    if (!session.hydrated) return;
-
-    if (session.status === 'running' && session.endsAt > 0) {
-      startBlocking(session.endsAt);
-    } else {
-      stopBlocking();
-    }
-  }, [session.hydrated, session.status, session.endsAt, startBlocking, stopBlocking]);
-
-  const suggested = useMemo(() => nextBlock(blocks), [blocks]);
-  const todaySessions = useMemo(() => sessionsOn(sessions, todayIso()), [sessions]);
+  const { today, time } = useClock();
+  const { tasks } = useTasks();
+  const { blockId, taskId } = useLocalSearchParams<{ blockId?: string; taskId?: string }>();
+  const selected = blocks.find((block) => block.id === blockId && effectiveStatus(block, time) === 'upcoming');
+  const suggested = selected ?? nextBlock(blocks, time, today);
+  const todaySessions = useMemo(() => sessionsOn(sessions, today), [sessions, today]);
+  const mode = blocked.enabled ? preferences.interventionLevel : 'Cronômetro';
 
   const [label, setLabel] = useState('');
   const [minutes, setMinutes] = useState(String(preferences.sessionMinutes));
@@ -51,48 +42,43 @@ export function FocusScreen() {
   /** Rótulo da sessão salva; o campo do formulário só vale antes de começar. */
   const runningLabel = session.label === '' ? 'Sessão livre' : session.label;
 
+  useEffect(() => {
+    setMinutes(String(preferences.sessionMinutes));
+  }, [preferences.sessionMinutes]);
+
+  // Vindo de uma tarefa, o campo já chega preenchido. O parâmetro é consumido
+  // aqui para não sobrescrever o que a pessoa digitar depois.
+  useFocusEffect(
+    useCallback(() => {
+      if (taskId === undefined) return;
+      const task = tasks.find((item) => item.id === taskId);
+      if (task) setLabel(task.title);
+      router.setParams({ taskId: undefined });
+    }, [taskId, tasks, router]),
+  );
+
+  const start = useCallback((duration: number, title: string, id?: string) => {
+    if (!blocked.enabled && blocked.packages.length > 0) {
+      showToast('Somente cronômetro. Confira as permissões em Apps bloqueados.');
+    }
+    setError(undefined);
+    session.start(duration, title || 'Sessão livre', id);
+  }, [session, blocked.enabled, blocked.packages.length, showToast]);
+
   const handleStart = useCallback(() => {
     const parsed = Number(minutes);
 
-    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 180) {
+    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 180) {
       setError('Escolha entre 1 e 180 minutos');
       return;
     }
 
-    if (blocked.packages.length > 0 && !blocked.hasPermission()) {
-      showToast('Sem a permissão de acessibilidade, nada será bloqueado');
-    }
+    start(parsed, label.trim());
+  }, [minutes, label, start]);
 
-    setError(undefined);
-    session.start(parsed, label.trim() === '' ? 'Sessão livre' : label.trim());
-  }, [minutes, label, session, blocked, showToast]);
-
-  const handleUseBlock = useCallback(
-    (block: TimeBlock) => {
-      setLabel(block.title);
-      setMinutes(String(durationOf(block)));
-      setError(undefined);
-      session.start(durationOf(block), block.title, block.id);
-    },
-    [session],
-  );
-
-  const finish = useCallback(() => {
-    record(runningLabel, session.elapsed, 'completed');
-    if (session.blockId !== undefined) setStatus(session.blockId, 'done');
-    showToast(`Sessão registrada: ${durationLabel(session.elapsed)}`);
-    session.stop();
-  }, [record, runningLabel, session, setStatus, showToast]);
-
-  const abandon = useCallback(() => {
-    if (session.elapsed > 0) {
-      record(runningLabel, session.elapsed, 'abandoned');
-      showToast(`Sessão abandonada aos ${durationLabel(session.elapsed)}`);
-    } else {
-      showToast('Sessão cancelada');
-    }
-    session.stop();
-  }, [session, record, runningLabel, showToast]);
+  const handleUseBlock = (block: TimeBlock) => {
+    start(durationOf(block), block.title, block.id);
+  };
 
   // Enquanto a sessão salva não chega do disco, qualquer tela seria a errada.
   if (!session.hydrated) return <Screen scroll={false}>{null}</Screen>;
@@ -113,7 +99,7 @@ export function FocusScreen() {
           onUseBlock={handleUseBlock}
           onStart={handleStart}
           todayCount={todaySessions.length}
-          blockedCount={blocked.packages.length}
+          blockedCount={blocked.enabled ? blocked.packages.length : 0}
           onOpenBlocked={
             blocked.available ? () => router.navigate('/blocked-apps') : undefined
           }
@@ -126,44 +112,30 @@ export function FocusScreen() {
   const finished = session.remaining === 0;
 
   return (
-    <Screen scroll={false} contentStyle={styles.content}>
+    <Screen contentStyle={styles.content}>
       <View style={styles.topBar}>
-        <Pressable
-          onPress={abandon}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.abandon, pressed && styles.pressed]}
-        >
-          <Icon name="close" size={20} strokeWidth={1.8} color={colors.text} />
-          <AppText variant="bodyStrong">Abandonar</AppText>
-        </Pressable>
+        <Chip label={`${mode} · ${Math.round(session.total / 60)} min`} />
 
         <Chip
-          label={running ? 'Foco profundo ativo' : 'Sessão pausada'}
+          label={finished ? 'Concluída' : running ? 'Em foco' : 'Pausada'}
           tone="outline"
           leading={
             <Icon
               name={running ? 'focus' : 'pause'}
               size={14}
               strokeWidth={1.7}
-              color={colors.textDim}
+              color={running ? colors.accent : colors.textDim}
             />
           }
         />
       </View>
 
-      <View style={styles.header}>
-        <Chip
-          label={`${preferences.interventionLevel} · ${Math.round(session.total / 60)} min`}
-          leading={<Icon name="check" size={13} strokeWidth={2} color={colors.textMuted} />}
-          style={styles.blockChip}
-        />
-        <AppText variant="display" style={styles.goal}>
-          {runningLabel}
-        </AppText>
-      </View>
+      <AppText variant="display" style={styles.goal}>
+        {runningLabel}
+      </AppText>
 
       <View style={styles.ring}>
-        <ProgressRing percent={elapsedPercent(session.total, session.remaining)}>
+        <ProgressRing percent={elapsedPercent(session.total, session.remaining)} active={running}>
           <AppText variant="display" style={styles.countdown}>
             {formatRemaining(session.remaining)}
           </AppText>
@@ -177,7 +149,7 @@ export function FocusScreen() {
         running={running}
         onToggleRunning={session.togglePause}
         onExtend={session.extend}
-        onFinish={finish}
+        onFinish={session.stop}
       />
 
       <View style={styles.stats}>
@@ -193,6 +165,8 @@ export function FocusScreen() {
 
 const styles = StyleSheet.create({
   content: {
+    flexGrow: 1,
+    gap: spacing.xxl,
     justifyContent: 'space-between',
     paddingBottom: spacing.section,
   },
@@ -200,20 +174,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  abandon: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.lg,
-  },
-  header: {
-    alignItems: 'center',
-  },
-  blockChip: {
-    alignSelf: 'center',
+    flexWrap: 'wrap',
+    gap: spacing.md,
   },
   goal: {
-    marginTop: spacing.xl,
     textAlign: 'center',
   },
   ring: {
@@ -226,8 +190,5 @@ const styles = StyleSheet.create({
   stats: {
     flexDirection: 'row',
     gap: spacing.xl,
-  },
-  pressed: {
-    opacity: motion.pressedOpacity,
   },
 });

@@ -45,6 +45,7 @@ export function buildWeeklyReview(
 ): WeeklyReview {
   const from = dates[0] ?? '';
   const to = dates[dates.length - 1] ?? '';
+  const weekBlocks = blocks.filter((block) => dates.includes(block.date));
   const weekSessions = sessionsBetween(sessions, from, to);
 
   const days = focusByDay(weekSessions, dates);
@@ -67,8 +68,8 @@ export function buildWeeklyReview(
     bestDaySeconds: bestDay?.seconds ?? 0,
     topArea: topArea?.label ?? '',
     topAreaSeconds: topArea?.seconds ?? 0,
-    blocksDone: completedBlocks(blocks).length,
-    blocksTotal: blocks.length,
+    blocksDone: completedBlocks(weekBlocks).length,
+    blocksTotal: weekBlocks.length,
   };
 }
 
@@ -90,7 +91,7 @@ export function recommendation(review: WeeklyReview): string {
   }
 
   if (review.completionRate < 60) {
-    return `Você abandonou mais de um terço das sessões. Experimente reduzir a duração padrão em Perfil e ver se a taxa sobe.`;
+    return `Você interrompeu mais de um terço das sessões. Experimente reduzir a duração padrão em Perfil e ver se a taxa sobe.`;
   }
 
   if (review.focusSeconds < WEEKLY_FOCUS_TARGET / 2) {

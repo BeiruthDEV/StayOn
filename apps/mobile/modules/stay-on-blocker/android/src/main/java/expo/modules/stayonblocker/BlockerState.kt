@@ -42,7 +42,7 @@ object BlockerState {
 
   /** Desliga o bloqueio antes da hora, quando a sessão é encerrada na mão. */
   fun stop(context: Context) {
-    prefs(context).edit().putLong(TERMINA_EM, 0L).apply()
+    prefs(context).edit().clear().apply()
   }
 
   fun isActive(context: Context): Boolean =

@@ -79,6 +79,23 @@ export function addEvent(
   return [...events, event].sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/** Altera um compromisso no lugar e reordena a lista, já que a data pode mudar. */
+export function editEvent(
+  events: readonly CalendarEvent[],
+  id: string,
+  title: string,
+  date: string,
+  category: EventCategory,
+  meta: string,
+  today: string,
+): CalendarEvent[] {
+  return events
+    .map((event) =>
+      event.id === id ? { ...createEvent(title, date, category, meta, today), id } : event,
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 /** Remove um compromisso. */
 export function removeEvent(events: readonly CalendarEvent[], id: string): CalendarEvent[] {
   return events.filter((event) => event.id !== id);

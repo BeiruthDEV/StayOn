@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, SegmentedControl, Sheet, TextField } from '@/components';
-import { itemsForWeekday, parseRoutineText, weekdayShort, WEEK_ORDER } from '@/domain/routine';
+import { importConflicts, itemsForWeekday, parseRoutineText, weekdayShort, WEEK_ORDER } from '@/domain/routine';
 import { Icon } from '@/icons';
 import { useRoutine, useToast } from '@/state';
 import { colors, motion, radius, spacing } from '@/theme';
@@ -49,6 +49,7 @@ export function RoutineImportSheet({ visible, onClose }: RoutineImportSheetProps
 
   const parsed = useMemo(() => parseRoutineText(text), [text]);
   const found = parsed.items;
+  const conflicts = useMemo(() => importConflicts(found, mode === 'Substituir' ? [] : items), [found, items, mode]);
   const daysWithItems = WEEK_ORDER.filter((day) => itemsForWeekday(found, day).length > 0);
 
   const handlePick = async () => {
@@ -56,8 +57,9 @@ export function RoutineImportSheet({ visible, onClose }: RoutineImportSheetProps
     setReading(true);
     // deixa o indicador aparecer antes da leitura, que roda no mesmo thread
     await new Promise((resolve) => setTimeout(resolve, 50));
-    const result = await pickRoutineFile();
-    setReading(false);
+    const result = await pickRoutineFile()
+      .catch(() => ({ kind: 'error' as const, message: 'Não foi possível abrir o seletor. Tente novamente.' }))
+      .finally(() => setReading(false));
     if (result.kind === 'error') setFileError(result.message);
     if (result.kind === 'text') {
       setText(result.text);
@@ -66,7 +68,7 @@ export function RoutineImportSheet({ visible, onClose }: RoutineImportSheetProps
   };
 
   const handleImport = () => {
-    if (found.length === 0) return;
+    if (!found.length || conflicts.length || reading) return;
     const previous = items;
     if (mode === 'Substituir' || items.length === 0) replaceAll(found);
     else addMany(found);
@@ -82,11 +84,13 @@ export function RoutineImportSheet({ visible, onClose }: RoutineImportSheetProps
       footer={
         <Button
           label={
+            conflicts.length ? 'Corrija os horários sobrepostos' :
             found.length > 0
               ? `Importar ${found.length} ${found.length === 1 ? 'bloco' : 'blocos'}`
               : 'Escolha um arquivo ou cole o texto'
           }
           onPress={handleImport}
+          disabled={found.length === 0 || conflicts.length > 0 || reading}
         />
       }
     >
@@ -117,7 +121,7 @@ export function RoutineImportSheet({ visible, onClose }: RoutineImportSheetProps
       </Pressable>
 
       {fileError ? (
-        <AppText variant="caption" color="danger" style={styles.fileError}>
+        <AppText variant="caption" color="danger" accessibilityRole="alert" style={styles.fileError}>
           {fileError}
         </AppText>
       ) : null}
@@ -125,7 +129,7 @@ export function RoutineImportSheet({ visible, onClose }: RoutineImportSheetProps
       <Pressable
         onPress={() => setShowHelp(!showHelp)}
         accessibilityRole="button"
-        accessibilityState={{ expanded: showHelp }}
+        aria-expanded={showHelp}
         style={styles.helpToggle}
       >
         <Icon name="info" size={16} color={colors.textDim} />
@@ -207,6 +211,11 @@ export function RoutineImportSheet({ visible, onClose }: RoutineImportSheetProps
             </AppText>
           ) : null}
 
+          {conflicts.length > 0 && (
+            <AppText variant="caption" color="danger" accessibilityRole="alert">
+              Horários sobrepostos. Ajuste o texto antes de importar.{'\n'}{conflicts.slice(0, 5).join('\n')}
+            </AppText>
+          )}
           {items.length > 0 && found.length > 0 ? (
             <View style={styles.mode}>
               <AppText variant="overlineSmall" color="textDim">

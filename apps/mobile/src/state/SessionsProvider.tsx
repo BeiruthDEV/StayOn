@@ -1,15 +1,14 @@
 import { createContext, useCallback, useContext, useMemo } from 'react';
 
-import { todayIso } from '@/domain/clock';
-import { createSession, type FocusSessionRecord, type SessionOutcome } from '@/domain/session';
+import { appendOnce } from '@/domain/activeSession';
+import type { FocusSessionRecord } from '@/domain/session';
 import { storageKeys, usePersistentState } from '@/storage';
 
 type SessionsContextValue = {
   /** Histórico de sessões de foco, da mais antiga para a mais recente. */
   sessions: readonly FocusSessionRecord[];
   /** Registra uma sessão encerrada e devolve o registro criado. */
-  record: (label: string, seconds: number, outcome: SessionOutcome) => FocusSessionRecord;
-  replaceAll: (sessions: readonly FocusSessionRecord[]) => void;
+  record: (session: FocusSessionRecord) => void;
 };
 
 const SessionsContext = createContext<SessionsContextValue | null>(null);
@@ -24,22 +23,13 @@ export function SessionsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const record = useCallback(
-    (label: string, seconds: number, outcome: SessionOutcome) => {
-      const session = createSession(todayIso(), label, seconds, outcome);
-      setValue((current) => [...current, session]);
-      return session;
-    },
-    [setValue],
-  );
-
-  const replaceAll = useCallback(
-    (next: readonly FocusSessionRecord[]) => setValue(() => next),
+    (session: FocusSessionRecord) => setValue((current) => appendOnce(current, session)),
     [setValue],
   );
 
   const value = useMemo(
-    () => ({ sessions, record, replaceAll }),
-    [sessions, record, replaceAll],
+    () => ({ sessions, record }),
+    [sessions, record],
   );
 
   return <SessionsContext.Provider value={value}>{children}</SessionsContext.Provider>;

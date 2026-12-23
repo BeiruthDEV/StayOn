@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo } from 'react';
 
 import {
+  tasksOn,
   addTask,
   createTask,
   editTask,
@@ -9,10 +10,12 @@ import {
   toggleTaskDone,
   type Task,
 } from '@/domain/task';
+import { useClock } from '@/hooks/useClock';
 import { storageKeys, usePersistentState } from '@/storage';
 
 type TasksContextValue = {
   tasks: readonly Task[];
+  archived: readonly Task[];
   toggleTask: (id: string) => void;
   /** Restaura um estado de conclusão anterior (ação de desfazer). */
   restoreTask: (id: string, done: boolean) => void;
@@ -22,7 +25,6 @@ type TasksContextValue = {
   remove: (id: string) => void;
   /** Recoloca uma tarefa removida na lista (ação de desfazer). */
   restoreRemoved: (task: Task) => void;
-  replaceAll: (tasks: readonly Task[]) => void;
 };
 
 const TasksContext = createContext<TasksContextValue | null>(null);
@@ -31,9 +33,20 @@ const TasksContext = createContext<TasksContextValue | null>(null);
 const NO_TASKS: readonly Task[] = [];
 
 export function TasksProvider({ children }: { children: React.ReactNode }) {
-  const { value: tasks, setValue } = usePersistentState<readonly Task[]>(
+  const { value: stored, setValue } = usePersistentState<readonly Task[]>(
     storageKeys.tasks,
     NO_TASKS,
+  );
+
+  const { today } = useClock();
+  const tasks = useMemo(
+    () => tasksOn(stored, today),
+    [stored, today],
+  );
+
+  const archived = useMemo(
+    () => stored.filter((task) => task.done && task.completedOn !== today),
+    [stored, today],
   );
 
   const toggleTask = useCallback(
@@ -71,14 +84,9 @@ export function TasksProvider({ children }: { children: React.ReactNode }) {
     [setValue],
   );
 
-  const replaceAll = useCallback(
-    (next: readonly Task[]) => setValue(() => next),
-    [setValue],
-  );
-
   const value = useMemo(
-    () => ({ tasks, toggleTask, restoreTask, add, edit, remove, restoreRemoved, replaceAll }),
-    [tasks, toggleTask, restoreTask, add, edit, remove, restoreRemoved, replaceAll],
+    () => ({ tasks, archived, toggleTask, restoreTask, add, edit, remove, restoreRemoved }),
+    [tasks, archived, toggleTask, restoreTask, add, edit, remove, restoreRemoved],
   );
 
   return <TasksContext.Provider value={value}>{children}</TasksContext.Provider>;

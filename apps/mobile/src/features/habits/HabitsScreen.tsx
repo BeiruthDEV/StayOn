@@ -92,8 +92,9 @@ export function HabitsScreen() {
         <ListRow
           key={habit.id}
           title={habit.name}
-          subtitle={habit.streak > 0 ? `${habit.streak} dias seguidos` : 'Comece a sequência hoje'}
+          subtitle={habit.streak === 1 ? '1 dia de sequência' : habit.streak > 0 ? `${habit.streak} dias seguidos` : 'Comece a sequência hoje'}
           completed={habit.done}
+          checked={habit.done}
           onPress={() => handleToggle(habit)}
           onLongPress={() => openEdit(habit)}
           leading={<Checkbox checked={habit.done} />}
@@ -101,6 +102,14 @@ export function HabitsScreen() {
             <AppText variant="caption" color="textDim">
               {habit.goal}
             </AppText>
+          }
+          trailingAction={
+            <IconButton
+              name="edit"
+              size={18}
+              onPress={() => openEdit(habit)}
+              accessibilityLabel={`Editar ${habit.name}`}
+            />
           }
         />
       ))}
@@ -128,7 +137,7 @@ export function HabitsScreen() {
 
       {habits.length > 0 ? (
         <AppText variant="caption" color="textDim" style={styles.hint}>
-          Toque para marcar, segure para editar.
+          Toque no hábito para marcar e no lápis para editar.
         </AppText>
       ) : null}
 

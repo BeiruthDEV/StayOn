@@ -18,8 +18,6 @@ type PreferencesContextValue = {
   setSessionMinutes: (minutes: number) => void;
   /** Marca a configuração inicial como concluída. */
   completeOnboarding: (name: string, areas: readonly string[]) => void;
-  /** Volta às preferências de fábrica. */
-  reset: () => void;
 };
 
 const PreferencesContext = createContext<PreferencesContextValue | null>(null);
@@ -63,8 +61,6 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     [setValue],
   );
 
-  const reset = useCallback(() => setValue(() => defaultPreferences), [setValue]);
-
   const value = useMemo(
     () => ({
       preferences,
@@ -74,7 +70,6 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       setInterventionLevel,
       setSessionMinutes,
       completeOnboarding,
-      reset,
     }),
     [
       preferences,
@@ -84,7 +79,6 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       setInterventionLevel,
       setSessionMinutes,
       completeOnboarding,
-      reset,
     ],
   );
 

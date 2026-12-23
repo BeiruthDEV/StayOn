@@ -91,7 +91,7 @@ export function OnboardingScreen() {
               if (error !== undefined) setError(undefined);
             }}
             accessibilityRole="checkbox"
-            accessibilityState={{ checked: isSelected }}
+            aria-checked={isSelected}
             style={({ pressed }) => [
               styles.option,
               isSelected && styles.optionSelected,
@@ -117,7 +117,7 @@ export function OnboardingScreen() {
       })}
 
       {error !== undefined ? (
-        <AppText variant="caption" color="danger" style={styles.error}>
+        <AppText variant="caption" color="danger" accessibilityRole="alert" style={styles.error}>
           {error}
         </AppText>
       ) : null}

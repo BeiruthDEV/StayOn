@@ -4,7 +4,7 @@ import { colors, textVariants, type TextVariant } from '@/theme';
 
 /** Cores de texto permitidas — evita cor arbitrária espalhada pelas telas. */
 export type TextColor =
-  'text' | 'textMuted' | 'textDim' | 'textFaint' | 'onLight' | 'danger' | 'success';
+  'text' | 'textMuted' | 'textDim' | 'textFaint' | 'onLight' | 'accent' | 'danger' | 'success';
 
 type AppTextProps = {
   variant?: TextVariant;
@@ -12,6 +12,8 @@ type AppTextProps = {
   numberOfLines?: number;
   /** Permite selecionar e copiar o texto. */
   selectable?: boolean;
+  /** `alert` faz o leitor de tela anunciar o texto assim que ele aparece. */
+  accessibilityRole?: 'alert';
   style?: StyleProp<TextStyle>;
   children: React.ReactNode;
 };
@@ -22,6 +24,7 @@ export function AppText({
   color = 'text',
   numberOfLines,
   selectable,
+  accessibilityRole,
   style,
   children,
 }: AppTextProps) {
@@ -29,6 +32,8 @@ export function AppText({
     <Text
       numberOfLines={numberOfLines}
       selectable={selectable}
+      accessibilityRole={accessibilityRole}
+      accessibilityLiveRegion={accessibilityRole === 'alert' ? 'polite' : undefined}
       style={[textVariants[variant], { color: colors[color] }, style]}
     >
       {children}

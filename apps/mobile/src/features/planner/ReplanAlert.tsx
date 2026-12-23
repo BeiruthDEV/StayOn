@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.section,
     paddingVertical: spacing.lg,
     borderRadius: radius.sm,
-    backgroundColor: colors.dangerFill,
+    backgroundColor: colors.accent,
   },
   pressed: {
     opacity: motion.pressedOpacity,
