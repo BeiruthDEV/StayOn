@@ -42,7 +42,7 @@ export function LegalSection() {
         ) : null}
         {shown.sections.map((section) => (
           <View key={section.heading} style={styles.section}>
-            <AppText variant="bodyStrong" accessibilityRole="header">
+            <AppText variant="bodyStrong">
               {section.heading}
             </AppText>
             <AppText variant="supporting" color="textMuted">

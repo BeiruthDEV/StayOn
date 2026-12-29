@@ -53,7 +53,7 @@ function Tile({ label, value, detail, onPress }: TileProps) {
         <AppText variant="caption" color="textDim">
           {label}
         </AppText>
-        <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit style={styles.value}>
+        <AppText variant="title" numberOfLines={1} style={styles.value}>
           {value}
         </AppText>
         <AppText variant="caption" color="textMuted" numberOfLines={1}>

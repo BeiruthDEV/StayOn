@@ -12,7 +12,6 @@ export { FormRow } from './FormRow';
 export { HeroTitle } from './HeroTitle';
 export { IconButton } from './IconButton';
 export { listCardRow } from './listCard';
-export { ListGroup } from './ListGroup';
 export { ListRow } from './ListRow';
 export { NameField } from './NameField';
 export { OptionPicker } from './OptionPicker';
