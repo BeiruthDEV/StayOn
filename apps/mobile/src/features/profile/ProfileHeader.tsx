@@ -32,7 +32,7 @@ export function ProfileHeader({ onEdit }: { onEdit: () => void }) {
     <View style={styles.root}>
       <PhotoButton preferences={preferences} onPress={changePhoto} disabled={picking} />
 
-      <AppText variant="title" numberOfLines={1} style={styles.name} accessibilityRole="header">
+      <AppText variant="title" numberOfLines={1} style={styles.name}>
         {preferences.name.trim() || 'Sem nome'}
       </AppText>
 
