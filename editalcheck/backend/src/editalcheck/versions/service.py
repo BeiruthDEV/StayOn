@@ -11,8 +11,8 @@ from .diff import DiffResult, Located, diff_segments
 
 def _located(session: Session, version_id: uuid.UUID, document_id: uuid.UUID | None = None) -> list[Located]:
     query = select(Document).where(Document.version_id == version_id).order_by(Document.ordinal)
-    if document_id:
-        query = query.where(Document.id == document_id)
+    # Entre versões, compara só o que vale. Um documento escolhido à mão pode ser o substituído.
+    query = query.where(Document.id == document_id if document_id else Document.status == "active")
     return [
         (str(d.id), s)
         for d in session.scalars(query)
@@ -32,7 +32,7 @@ def compare_documents(session: Session, before: uuid.UUID, after: uuid.UUID) -> 
 
 def broken_citations(session: Session, checklist: Checklist, version: Version) -> list[dict]:
     """Exigências já revisadas cujo trecho citado não existe mais na versão nova."""
-    text = "".join(squash(p.text)[0] for d in version.documents for p in d.pages)
+    text = "".join(squash(p.text)[0] for d in version.documents if d.status == "active" for p in d.pages)
     out = []
     for r in checklist.requirements:
         if r.status == RequirementStatus.REJECTED:

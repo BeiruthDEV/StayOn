@@ -1,0 +1,646 @@
+{
+ "notices": [
+  {
+   "key": "e01",
+   "pncp_id": "10735145000194-1-000299/2026",
+   "url": "https://pncp.gov.br/app/editais/10735145000194/2026/299",
+   "subject": "Compra de computadores e notebooks para uso administrativo e acadêmico",
+   "buyer_name": "INSTITUTO FEDERAL DE EDUCACAO, CIENCIA E TECNOLOGIA DO MARANHAO",
+   "state": "MA",
+   "published_at": "2026-11-23T04:00:19",
+   "snapshot_sha256": "76610adb9d6122bfa0edb96e677fddd5431cf9fdd503363f20272f4d71276b9b",
+   "documents": [
+    {
+     "title": "Edital-pregao-900012026_Publicar.pdf",
+     "sha256": "e299ea66f9c8b04173280cd8fa4464157bc3d1694d140677a0ef09b456859154",
+     "pages": 60
+    },
+    {
+     "title": "2/2026.pdf",
+     "sha256": "edf22f63d2e1b9de19cf7b80c38547a38d1b1bbf758eb04e45ef6fca15ae35fe",
+     "pages": 15
+    }
+   ]
+  },
+  {
+   "key": "e02",
+   "pncp_id": "10635424000186-1-000289/2026",
+   "url": "https://pncp.gov.br/app/editais/10635424000186/2026/289",
+   "subject": "CAM- Aquisição de computadores para atender as necessidades do Instituto Federal Catarinense Campus Camboriú. ",
+   "buyer_name": "INSTITUTO FEDERAL DE EDUCACAO CIENCIA E TECNOLOGIA CATARINENSE",
+   "state": "SC",
+   "published_at": "2026-11-24T04:00:19",
+   "snapshot_sha256": "b2842c8f0c7b2e445903b29835bd84be375281160edf046e646a0db5c079da44",
+   "documents": [
+    {
+     "title": "EDITAL  PARA PUBLIACAO.pdf",
+     "sha256": "fff65f021508299f04ae3cb97871b26c27b144d05f431445b0dddc73df527edc",
+     "pages": 57
+    }
+   ]
+  },
+  {
+   "key": "e03",
+   "pncp_id": "87612891000115-1-000095/2026",
+   "url": "https://pncp.gov.br/app/editais/87612891000115/2026/95",
+   "subject": "LOCAÇÃO DE SISTEMA WEB INTEGRADO DE GESTÃO PÚBLICA MUNICIPAL, EM NUVEM, INCLUINDO SERVIÇOS COMPLEMENTARES IMPLANTAÇÃO, MANUTENÇÃO (CORRETIVA, ADAPTATIVA E EVOLUTIVA), SUPORTE TÉCNICO E TREINAMENTO DE SERVIDORES PÚBLICOS MUNICIPAIS, ARMAZENAMENTO E SEGURANÇA DA INFORMAÇÃO, PARA ATENDIMENTO DAS NECESSIDADES DO MUNICÍPIO DE PLANALTO-RS, CONFORME DESCRITO NO TERMO DE REFERÊNCIA",
+   "buyer_name": "MUNICIPIO DE PLANALTO",
+   "state": "RS",
+   "published_at": "2026-11-17T11:52:35",
+   "snapshot_sha256": "2f6a0a33660deb65f9943197c37e42bab16c7150d14ba7c0b7680f3129cdd9b9",
+   "documents": [
+    {
+     "title": "Edital_e_anexos",
+     "sha256": "935e7221686a690d07dc215b0dbbe63022e88a270def58346954877e58db8b3f",
+     "pages": 57
+    },
+    {
+     "title": "Aviso_de_alteracao_do_Edital/Errata",
+     "sha256": "1e00eb2764ecf943106c9b4c4a7a819e579905a7e43e92e15810a78b282bf853",
+     "pages": 1
+    },
+    {
+     "title": "Aviso_de_alteracao_do_Edital/Errata",
+     "sha256": "1d95ed4a5ca54691735e4e434aedf09005bb3f66db1f9b18fbe23f88133b912d",
+     "pages": 1
+    }
+   ]
+  },
+  {
+   "key": "e04",
+   "pncp_id": "08920571000156-1-000035/2026",
+   "url": "https://pncp.gov.br/app/editais/08920571000156/2026/35",
+   "subject": "[Portal de Compras Públicas] - Contratação de empresa especializada em fornecimento de laboratório de informática completo com 16 kits, contendo computadores desktop e periféricos, mesas e cadeiras para a Escola Municipal Balbina de Almeida Oliveira, a fim de atender as demandas da Secretaria Municipal de Educação, conforme especificações do Termo de Referencia",
+   "buyer_name": "MUNICIPIO DE BOM SUCESSO",
+   "state": "PB",
+   "published_at": "2026-11-23T09:00:45",
+   "snapshot_sha256": "c2480e695039b5440711ab1c814f7fc455243cd3600863489e03822fa1a4cb19",
+   "documents": [
+    {
+     "title": "EDITAL.pdf",
+     "sha256": "e10414c5f382116d391204b57cdc3f616c6ca4f245fe556b74e678f425601805",
+     "pages": 37
+    }
+   ]
+  },
+  {
+   "key": "e05",
+   "pncp_id": "00699197000107-1-000105/2026",
+   "url": "https://pncp.gov.br/app/editais/00699197000107/2026/105",
+   "subject": "[LICITANET] - Formação de Registro de Preços para futura e eventual contratação de empresa para prestação de serviços de manutenção preventiva e corretiva em equipamentos de informatica, entre outros serviços correlatos.",
+   "buyer_name": "MUNICIPIO DE NOVA UNIAO",
+   "state": "RO",
+   "published_at": "2026-11-17T09:51:03",
+   "snapshot_sha256": "b0991bf61a450991075aed2c7bece772fe9c8113171a18151816ce485943fe84",
+   "documents": [
+    {
+     "title": "Edital 33 2026 e anexos - completo.pdf",
+     "sha256": "c79628c1784fcd6c9c8016fd820eeb48ccbe8c1c3d9a507d93e330f5bb02f521",
+     "pages": 49
+    },
+    {
+     "title": "GERENCIAMENTO_DE_RISCO-01.pdf",
+     "sha256": "461d11b2c8a4c2bb2aad3b1ad5d9ea7ccc2ea797aa742c7a4def7158af2d51e2",
+     "pages": 2
+    },
+    {
+     "title": "Nota_Explicativa_Inclusao_de_exigencia_de_Atestado_de_Capacidade_.pdf",
+     "sha256": "3f99eebb7aa5a0dfaaf61e1a4a3f2e23931230e3e6fb9c12901751c44762d5b4",
+     "pages": 2
+    },
+    {
+     "title": "208273_editais_1795612588.zip",
+     "sha256": "86ece019f77b7fab543b802be30d0f9ae620ed214a0feca4cadc12befd199d1d",
+     "pages": 3
+    }
+   ]
+  },
+  {
+   "key": "e06",
+   "pncp_id": "13170790000103-1-000050/2026",
+   "url": "https://pncp.gov.br/app/editais/13170790000103/2026/50",
+   "subject": "Contratação de subscrições de uso da plataforma Microsoft Office 365, na modalidade Enterprise Agreement Subscription (EAS), destinadas a assegurar a continuidade dos serviços de correio eletrônico corporativo, armazenamento e compartilhamento de arquivos em nuvem, comunicação e reuniões virtuais e demais recursos de colaboração e produtividade utilizados pelo Tribunal de Contas do Estado de Sergipe (TCE/SE).",
+   "buyer_name": "TRIBUNAL DE CONTAS DO ESTADO DE SERGIPE",
+   "state": "SE",
+   "published_at": "2026-11-18T13:30:22",
+   "snapshot_sha256": "3b339edfe2d50ee0e2df1bc09774ca237526d361038ccc25b0810e038a615e66",
+   "documents": [
+    {
+     "title": "NOVOEDITALPE9000326.pdf",
+     "sha256": "e5c34c8d97d075a7f89de73a79f540bce96bb92fa6ea7fd915838b02dbcba7a3",
+     "pages": 59
+    },
+    {
+     "title": "TERMOREFERENCIA.pdf",
+     "sha256": "84b504b38da7b10cc39447f93e12c3b805c02b91f55db3a0b587020f0a2e1c53",
+     "pages": 21
+    }
+   ]
+  },
+  {
+   "key": "e07",
+   "pncp_id": "13717798000139-1-000023/2026",
+   "url": "https://pncp.gov.br/app/editais/13717798000139/2026/23",
+   "subject": "CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA PRESTAÇÃO DE SERVIÇOS DE LOCAÇÃO, MEDIANTE LICENÇA DE USO, DE SOLUÇÃO INTEGRADA DE SOFTWARE DE GESTÃO PÚBLICA, DESENVOLVIDA NATIVAMENTE PARA AMBIENTE 100% WEB, EM PLATAFORMA ÚNICA, SISTÊMICA E MODULAR, COM BANCO DE DADOS INTEGRADO E HOSPEDAGEM EM INTERNET DATA CENTER – IDC",
+   "buyer_name": "MUNICIPIO DE PRESIDENTE DUTRA",
+   "state": "BA",
+   "published_at": "2026-11-25T06:43:25",
+   "snapshot_sha256": "f2f414ffd47f4857e2d9866b216376702287c054e6d276bff1dc294ccb9523a3",
+   "documents": [
+    {
+     "title": "Prego_Eletrnico_n_0142026_Republicao",
+     "sha256": "80a0d23a6ec3e1fbf310587e3d5c8feb655ada14d4e56240c46f0285a7d2c837",
+     "pages": 135
+    }
+   ]
+  },
+  {
+   "key": "e08",
+   "pncp_id": "14921092000157-1-000213/2026",
+   "url": "https://pncp.gov.br/app/editais/14921092000157/2026/213",
+   "subject": "PREGÃO ELETRÔNICO 90047/2026 - CONTRATAÇÃO DE EMPRESA ESPECIALIZADA PARA FORNECIMENTO, INSTALAÇÃO E TESTES DE CONTROLADORES DE ACESSO COM RECONHECIMENTO FACIAL PARA PORTAS, CANCELAS E CATRACAS PARA A PROCURADORIA GERAL DE JUSTIÇA DE MATO GROSSO, COMPATÍVEIS COM O SISTEMA DE SOFTWARE MDC4WEB DA FABRICANTE TRIELO QUE SÃO UTILIZADAS NO ÂMBITO DO MINISTÉRIO PÚBLICO DE MT, DE ACORDO COM AS CONDIÇÕES, ESPECIFICAÇÕES E QUANTIDADES DESCRITAS NO TERMO DE REFERÊNCIA – ANEXO I DO EDITAL",
+   "buyer_name": "PROCURADORIA GERAL DE JUSTICA DO ESTADO DE MATO GROSSO",
+   "state": "MT",
+   "published_at": "2026-11-19T19:56:51",
+   "snapshot_sha256": "f464b3690eb34df44350c04c70be4a0b6185957fe8de2429310357d7bc0c3103",
+   "documents": [
+    {
+     "title": "EDITAL PE 90047-2026 - CONTROLE DE ACESSO POR LEITOR FACIAL.pdf",
+     "sha256": "144d7466825ecf5597344e038567f3a7684d8cc0294fe7e99b38c5e0802c6933",
+     "pages": 60
+    },
+    {
+     "title": "PE 90047-2026 - ANEXO III - MODELO DE DECL ME-EPP MOLDES DO ITEM 4.6.1.docx",
+     "sha256": "8a44d721622c5b6713c010e8a8799649938fb984cd1e9b480847eb78f9aaf8f5",
+     "pages": 1
+    }
+   ]
+  },
+  {
+   "key": "e09",
+   "pncp_id": "03875295000138-1-000016/2026",
+   "url": "https://pncp.gov.br/app/editais/03875295000138/2026/16",
+   "subject": "Contratação, por meio de Ata de Registro de Preços, de empresa especializada na prestação continuada de serviço de solução integrada de comunicação baseada na tecnologia de Voz sobre IP — VoIP — Voice over Internet Protocol, compreendendo central telefônicaPABX virtual em nuvem, serviço telefônico, disponibilização de ramais IP, canais simultâneos de voz, com capacidade mínima de 50 canais simultâneos, correspondentes aos troncos SIP atualmente utilizados pelo Coren-DF, e viabilidade técnica para Discagem Direta a Ramal — DDR.",
+   "buyer_name": "CONSELHO REGIONAL ENFERMAGEM DO DF",
+   "state": "DF",
+   "published_at": "2026-11-24T15:07:00",
+   "snapshot_sha256": "3b14157eca3e5580840dddc3f8bbc8b65935a97df96f752a6e3d93c82e6d5ddb",
+   "documents": [
+    {
+     "title": "SEI_2432688_Edital_90005_2026.pdf",
+     "sha256": "182c15be74fcb5d7932c96463d7f7215cd9b54618c3c14a634d39dec1c0f7473",
+     "pages": 53
+    },
+    {
+     "title": "Termo de Referencia.pdf",
+     "sha256": "438b1357f592b71436dde3bba2df238029907454638105bf8efdb4cf1104fcd8",
+     "pages": 24
+    }
+   ]
+  },
+  {
+   "key": "e10",
+   "pncp_id": "42357483000126-1-000054/2026",
+   "url": "https://pncp.gov.br/app/editais/42357483000126/2026/54",
+   "subject": "Contratação, pelo período de 12 meses, de empresa especializada na prestação de serviço continuados de monitoramento lógico (24X7X365), suporte técnico especializado e assistência remota para camada de software de banco de dados da CBTU Recife.\n\n",
+   "buyer_name": "COMPANHIA BRASILEIRA DE TRENS URBANOS",
+   "state": "PE",
+   "published_at": "2026-11-24T10:43:17",
+   "snapshot_sha256": "977bb60d307d0e6159b8c2d08d84fa8089494d53fe2e430b06bccff291d60b6b",
+   "documents": [
+    {
+     "title": "00 Edital PEL 90023 2026  Suport. Tec. Banco Oracle v3.pdf",
+     "sha256": "848c01dafd6e8cb7b4f282141688f526c2aafa58cd9dbdb6aa20c2b483e0efbc",
+     "pages": 29
+    },
+    {
+     "title": "01 ANEXO I do Edital do PEL 90023.2026 - TR - Suport. Tec. Banco Oracle v3.pdf",
+     "sha256": "860de4c0a0e3f4db90bf1b041b7ea8ba12817989f97f2c0eeb40b4abe987af6f",
+     "pages": 21
+    },
+    {
+     "title": "02 ANEXO II do Edital do PEL 90023.2026 - Minuta CTR - Suport. Tec. Banco Oracle v3.pdf",
+     "sha256": "c72f4721ee7ff4f420674e889a43500d989a371545951644f8755ff0dbf6a8d1",
+     "pages": 24
+    }
+   ]
+  },
+  {
+   "key": "e11",
+   "pncp_id": "13646005000138-1-000182/2026",
+   "url": "https://pncp.gov.br/app/editais/13646005000138/2026/182",
+   "subject": "[Portal de Compras Públicas] - PRESTAÇÃO DOS SERVIÇOS DE LOCAÇÃO DE RELÓGIOS DE PONTO ELETRÔNICO, COM LEITOR FACIAL, INCLUINDO SISTEMA/SOFTWARE PARA A GESTÃO DO PONTO ELETRÔNICO, IMPLANTAÇÃO, CONFIGURAÇÃO, TREINAMENTO, SUPORTE TÉCNICO, MANUTENÇÃO PREVENTIVA E CORRETIVA, CENTRAL DE CHAMADOS E ATENDIMENTO VIA CHAT, APLICATIVO PARA REGISTRO DE PONTO VIA CELULAR E TABLET, PORTAL DO SERVIDOR, INTEGRAÇÃO COM A FOLHA DE PAGAMENTO DO MUNICÍPIO E ATUALIZAÇÕES CONTÍNUAS, DESTINADOS AOS SERVIDORES DAS DIVERSAS SECRETARIAS MUNICIPAIS DE ALAGOINHAS/BA.",
+   "buyer_name": "MUNICIPIO DE ALAGOINHAS",
+   "state": "BA",
+   "published_at": "2026-11-17T14:55:47",
+   "snapshot_sha256": "3fe7d964f4ed1aac7b56a79aaca03f49a50c1b7d14e82745977d9bb80a16d9c3",
+   "documents": [
+    {
+     "title": "PE_034-2026_-_SRP_-_PRESTA__O_DE_SERVI_OS_DE_LOCA__O_REL_GIO_DE_PONTO_-_SEAI_EDITAL_REPUBLICA__O.pdf",
+     "sha256": "6927303946d91dd88072b002003cf41e7fefb6bd9160bf8937133e67e959cfe9",
+     "pages": 142
+    }
+   ]
+  },
+  {
+   "key": "e12",
+   "pncp_id": "15905003000141-1-000031/2026",
+   "url": "https://pncp.gov.br/app/editais/15905003000141/2026/31",
+   "subject": "contratação de empresa para o fornecimento de materiais de informática, smartphones, componentes para upgrade, suprimentos de impressão e dispositivos de proteção elétrica, destinados a atender à demanda administrativa e operacional da Câmara Municipal de Inocência/MS.",
+   "buyer_name": "CAMARA MUNICIPAL DE INOCENCIA",
+   "state": "MS",
+   "published_at": "2026-11-25T09:19:08",
+   "snapshot_sha256": "d32fd66ed1e27a1dd50df36df2470214557f12cdac994ac9d69bfe4380ceac47",
+   "documents": [
+    {
+     "title": "Capa-Licitacao",
+     "sha256": "250203f2735228a546c69bed96bd4b41aee8b5579f5fd87303d64ebeb3670a26",
+     "pages": 4
+    },
+    {
+     "title": "EDITAL-E-ANEXOS.pdf",
+     "sha256": "91b63e86f940fcde7c70435e364be564e1378c50e3e6ca0dfee54b0d88ec6b8b",
+     "pages": 65
+    }
+   ]
+  },
+  {
+   "key": "e13",
+   "pncp_id": "02485890000102-1-000025/2026",
+   "url": "https://pncp.gov.br/app/editais/02485890000102/2026/25",
+   "subject": "CONTRATAÇÃO DE EMPRESA PARA O FORNECIMENTO DE EQUIPAMENTOS, MATERIAIS, ACESSÓRIOS E LICENÇAS DESTINADOS À IMPLANTAÇÃO DE SISTEMA INTEGRADO DE ÁUDIO, VÍDEO, FILMAGEM, GRAVAÇÃO E TRANSMISSÃO AO VIVO DAS SESSÕES PLENÁRIAS E DEMAIS ATIVIDADES INSTITUCIONAIS DA CÂMARA MUNICIPAL DE GUAPÓ/GO, COMPREENDENDO COMPUTADORES, CÂMERAS PTZ, EQUIPAMENTOS DE SONORIZAÇÃO, DISPOSITIVOS DE CONTROLE, INFRAESTRUTURA DE REDE, CABOS, CONECTORES, SUPORTES, SOFTWARE PROFISSIONAL E DEMAIS COMPONENTES NECESSÁRIOS, BEM COMO A PRESTAÇÃO DOS SERVIÇOS DE MONTAGEM, INSTALAÇÃO, CONFIGURAÇÃO, INTEGRAÇÃO COM OS SISTEMAS EXISTENTES, TESTES, COMISSIONAMENTO, ASSISTÊNCIA TÉCNICA INICIAL E TREINAMENTO PRESENCIAL DOS OPERADORES",
+   "buyer_name": "CAMARA MUNICIPAL DE GUAPO",
+   "state": "GO",
+   "published_at": "2026-11-23T10:49:11",
+   "snapshot_sha256": "8d8502422c035e9866b5e5a566be0cd4f022afd87daeec2572006f69400d4604",
+   "documents": [
+    {
+     "title": "EDITAL",
+     "sha256": "c6a665741df6edeeb8888ff462a79ba078016d06a47050a04d2accbd0487979a",
+     "pages": 69
+    }
+   ]
+  },
+  {
+   "key": "e14",
+   "pncp_id": "42498733000148-1-000089/2027",
+   "url": "https://pncp.gov.br/app/editais/42498733000148/2027/89",
+   "subject": "Prestação de serviços de segurança cibernética mediante o fornecimento de solução tecnológica de Avaliação Contínua de Comprometimento (Compromise Assessment) no modelo de Software as a Service (SaaS). A solução compreende o licenciamento (subscrição), monitoramento e análise inteligente de telemetrias em tempo real, detecção proativa de ativos comprometidos, além de análise retrospectiva de ameaças e retenção de dados para fins forenses por um período de 24 meses. Estão inclusos, ainda, os serviços de instalação, configuração inicial, suporte técnico especializado para operação orquestrada de incidentes e treinamento oficial para o corpo técnico da IPLANRIO, devidamente descritos, caracterizados e especificados neste Edital e/ou no Termo de Referência, na forma da lei.",
+   "buyer_name": "MUNICIPIO DE RIO DE JANEIRO",
+   "state": "RJ",
+   "published_at": "2026-11-24T12:30:38",
+   "snapshot_sha256": "89d07db1e834985540ac6041f6b480fb7e6cc1f026fe95a88f062fdf05ed372b",
+   "documents": [
+    {
+     "title": "Edital PE 403-27 Segurança fora do perímetro.pdf",
+     "sha256": "8249696c52f4fffa665d39e8c3a3217921898eda35792c5665fe74916fe5d85a",
+     "pages": 52
+    },
+    {
+     "title": "TR_avaliacao_fora_do_perimetro.docx_2_assinado.pdf",
+     "sha256": "05574ef0fc1e41d3b170fa6212671b99b1343d7a831c650bd2f6d90a3c931326",
+     "pages": 57
+    }
+   ]
+  },
+  {
+   "key": "e15",
+   "pncp_id": "29507878000108-1-000034/2026",
+   "url": "https://pncp.gov.br/app/editais/29507878000108/2026/34",
+   "subject": "Aquisição de 60 notebooks com GPU para utilização em atividades relacionadas à Inteligência Artificial e Análise de Dados.",
+   "buyer_name": "COMISSAO DE VALORES MOBILIARIOS",
+   "state": "RJ",
+   "published_at": "2026-11-24T04:00:17",
+   "snapshot_sha256": "7c88f28f548a0802c0ee47ba5f7d19e64adc6ac2dc75ac2a153ff6f8a6584cae",
+   "documents": [
+    {
+     "title": "Edital DGOV.pdf",
+     "sha256": "8f58646fbff41389aea2cb89881653bc934e5ed869fb781cc733ae0cd97c9de9",
+     "pages": 19
+    },
+    {
+     "title": "Contrato DGOV.docx",
+     "sha256": "b9ccbcad452b812a44e2dcdf23a502ca7dd3540250711684b2177f17bf7f9f05",
+     "pages": 6
+    },
+    {
+     "title": "01 - ANEXO I - Termo de Referencia e Anexos.pdf",
+     "sha256": "262cee5bebffa6400b0848b08530bc46d83deb4ee505d8a512a0dc46b2235144",
+     "pages": 39
+    }
+   ]
+  },
+  {
+   "key": "e16",
+   "pncp_id": "83279448000113-1-000207/2026",
+   "url": "https://pncp.gov.br/app/editais/83279448000113/2026/207",
+   "subject": "Fornecimento de 8 (oito) licenças do software Creative Cloud Pro for teams All Apps - Licença Governamental, com subscrição por 36 meses, para o Tribunal de Contas do Estado de Santa Catarina.",
+   "buyer_name": "SANTA CATARINA TRIBUNAL DE CONTAS",
+   "state": "SC",
+   "published_at": "2026-11-17T13:49:21",
+   "snapshot_sha256": "bc45607373273461099aab735d5b125ceefd3927222462e04befd2ffa3c5f72a",
+   "documents": [
+    {
+     "title": "EditalPE1432026.pdf",
+     "sha256": "db5f4fcf62120f1bc41b5241feeaba581feb3c4db34069fe4c6ce564a93ea5f4",
+     "pages": 29
+    }
+   ]
+  },
+  {
+   "key": "e17",
+   "pncp_id": "76995414000160-1-000241/2026",
+   "url": "https://pncp.gov.br/app/editais/76995414000160/2026/241",
+   "subject": "Registro de Preços para futura e eventual de aquisição de computadores do tipo desktop e cadeiras giratórias altas para a secretaria de saúde",
+   "buyer_name": "MUNICIPIO DE CHOPINZINHO",
+   "state": "PR",
+   "published_at": "2026-11-19T10:06:29",
+   "snapshot_sha256": "9a1832b78d90d6ec818745df61f306a040761b82e3c2107a2de999238529851e",
+   "documents": [
+    {
+     "title": "EDITAL 90073-2026 - PROCESSO 201-2026 - RP AQUISICAO.pdf",
+     "sha256": "bcaf8ada8e101c12a6337e4511f76e544ebe8400165626a902b854586cfcbed6",
+     "pages": 51
+    }
+   ]
+  },
+  {
+   "key": "e18",
+   "pncp_id": "12333746000104-1-000051/2026",
+   "url": "https://pncp.gov.br/app/editais/12333746000104/2026/51",
+   "subject": "REGISTRO DE PREÇOS PARA EVENTUAL AQUISIÇÃO DE ITENS DE INFORMÁTICA PARA ATENDER AS NECESSIDADES DAS SECRETARIAS MUNICIPAIS DE VIÇOSA - AL",
+   "buyer_name": "MUNICIPIO DE VICOSA",
+   "state": "AL",
+   "published_at": "2026-11-27T10:56:18",
+   "snapshot_sha256": "d105216fae4bc42940ea888d80a804aeb5fde6d73b90e373ecff614f529397a9",
+   "documents": [
+    {
+     "title": "EDITAL_90020.2026PREGOELETRNICOSRP__ITENS_DE_INFORMTICA____BNC_ass",
+     "sha256": "e0975c3bfeb209dd9e3237ffa8c23b54d3347a3c57545f107fb9f81ee204ad9a",
+     "pages": 73
+    }
+   ]
+  },
+  {
+   "key": "e19",
+   "pncp_id": "32479123000143-1-000205/2026",
+   "url": "https://pncp.gov.br/app/editais/32479123000143/2026/205",
+   "subject": "Aquisição de MATERIAL DE INFORMÁTICA E AUDIOVISUAL para atender às demandas de diversos setores da Ufes.",
+   "buyer_name": "UNIVERSIDADE FEDERAL DO ESPIRITO SANTO",
+   "state": "ES",
+   "published_at": "2026-11-18T04:00:13",
+   "snapshot_sha256": "45fe2eab57304b92f10f0a8513bae1c931bffada38670e9c6713976db59c2baf",
+   "documents": [
+    {
+     "title": "EDITAL153046_000055_2026.pdf",
+     "sha256": "9a17e20c15307dcfca97707e8519f0231e37fe4766a6b83b0c3cd6a584e48aee",
+     "pages": 20
+    },
+    {
+     "title": "Anexo I - Termo de Referência.pdf",
+     "sha256": "745f8bea71ecab071b1cc801601eb884732e76af07da78c481b1c0519cdca4d7",
+     "pages": 37
+    }
+   ]
+  },
+  {
+   "key": "e20",
+   "pncp_id": "22980973000177-1-000239/2026",
+   "url": "https://pncp.gov.br/app/editais/22980973000177/2026/239",
+   "subject": "Contratação de empresa especializada em serviços técnicos de Tecnologia da Informação e \nComunicação (TIC), contendo a manutenção, mentoria e operação assistida de sistemas, e \nsustentação em nuvem (Cloud), além de treinamento e da implantação complementar de um \nSistema de Gestão Hospitalar (SGH) da plataforma SOUL MV na Fundação Pública Estadual \nHospital de Clínicas Gaspar Vianna (FPEHCGV). ",
+   "buyer_name": "FUNDACAO PUBLICA ESTADUAL HOSPITAL DE CLNICAS GASPAR VIANNA - FHCGV",
+   "state": "PA",
+   "published_at": "2026-11-27T10:30:03",
+   "snapshot_sha256": "0f17e62c05f62debd38ba120102e89aa7b4e17075ba50d5403e8a153b9851887",
+   "documents": [
+    {
+     "title": "EDITAL FINAL III PE TRADICIONAL 90041.2026 - 49.2026.pdf",
+     "sha256": "90b6ab7f2a1f49483480c9fb1e895fe7e6e0b88fed21dfd32c7ea8800c97d691",
+     "pages": 104
+    },
+    {
+     "title": "MAPA.pdf",
+     "sha256": "7ed55dfdca868608ed0e832698b52d863b9bd1f5a8bb9ecfe66530b834a38387",
+     "pages": 2
+    },
+    {
+     "title": "TR - Termo de Referencia V 1.4.pdf",
+     "sha256": "b6682bff2ae63640761dac427b45cb835ee9d1a1dbfb0327c815b705dc2fd342",
+     "pages": 34
+    }
+   ]
+  },
+  {
+   "key": "e21",
+   "pncp_id": "05572870000159-1-000041/2026",
+   "url": "https://pncp.gov.br/app/editais/05572870000159/2026/41",
+   "subject": "Aquisição de Material de Informática ",
+   "buyer_name": "FUNDACAO DE AMPARO E DESENVOLVIMENTO DA PESQUISA",
+   "state": "PA",
+   "published_at": "2026-11-27T11:45:10",
+   "snapshot_sha256": "1800a3db931388819c791ee338443ec30be842828932124ef578008bfb24a5da",
+   "documents": [
+    {
+     "title": "Edital de Selecao Publica 23_2026_ Aquisicao de Material de Informatica.pdf",
+     "sha256": "a420233331b6f7b8bb138ba05335f73a6aa8c39ccf984750eab3ae05b0e59e51",
+     "pages": 22
+    }
+   ]
+  },
+  {
+   "key": "e22",
+   "pncp_id": "24039073000155-1-001372/2026",
+   "url": "https://pncp.gov.br/app/editais/24039073000155/2026/1372",
+   "subject": " AQUISIÇÃO DE DESKTOPS DE ALTO DESEMPENHO E MONITORES por meio de Licitação Tradicional, visando atender à demanda da Fundação Estatal de Atenção em Saúde do Paraná  FUNEAS.",
+   "buyer_name": "FUNDACAO ESTATAL DE ATENCAO EM SAUDE DO ESTADO DO PARANA - FUNEAS-PARANA",
+   "state": "PR",
+   "published_at": "2026-11-18T13:00:02",
+   "snapshot_sha256": "cbc70deaec9b85bd899d405d2c2e0caeb9f11175e157f2c6a708cc72635d6939",
+   "documents": [
+    {
+     "title": "EDITAL PR 184.pdf",
+     "sha256": "68bcd8da41357841aa1418ac07d4275503df312ef8ace6ab68edcc02b27e8d30",
+     "pages": 37
+    },
+    {
+     "title": "AUTORIZO PR 184.pdf",
+     "sha256": "ec9d4323b372ceda07bf04b196203e41e56316c4f703c9a738a9ad92ffa722b4",
+     "pages": 2
+    }
+   ]
+  },
+  {
+   "key": "e23",
+   "pncp_id": "45731650000145-1-000197/2026",
+   "url": "https://pncp.gov.br/app/editais/45731650000145/2026/197",
+   "subject": "Registro de Preços para aquisição de periféricos de informática",
+   "buyer_name": "MUNICIPIO DE PIRASSUNUNGA",
+   "state": "SP",
+   "published_at": "2026-11-17T08:41:48",
+   "snapshot_sha256": "76d0f3cc46c4448744bfb6b727ba28fb24babc01fec30ea4bb6bf015579bbab9",
+   "documents": [
+    {
+     "title": "001 - Edital e Anexos",
+     "sha256": "820fc4df930df2b826ba98960029074638c80d29e538befb8bc0aa3463d29369",
+     "pages": 66
+    }
+   ]
+  },
+  {
+   "key": "e24",
+   "pncp_id": "52356268000245-1-000093/2026",
+   "url": "https://pncp.gov.br/app/editais/52356268000245/2026/93",
+   "subject": "[Portal de Compras Públicas] - A presente licitação tem por objeto o registro de preços para aquisição futura, eventual, parcelada e não obrigatória de toners, suprimentos e equipamentos de informática destinados ao Hospital Regional de Divinolândia, conforme condições, especificações, quantidades estimadas e demais exigências estabelecidas neste Edital e no Termo de Referência, Anexo III.",
+   "buyer_name": "CONDERG - CONS. DE DESENV. - HOSPITAL DIVINOLÂNDIA",
+   "state": "SP",
+   "published_at": "2026-11-16T14:05:15",
+   "snapshot_sha256": "59c57632b4b4aab5fcbbe2e2e3dfc502a4700ffc311c7badd8a9860b6f7c3bea",
+   "documents": [
+    {
+     "title": "2_-_Edital_Informatica_revisado.docx",
+     "sha256": "4d4ea078b7508f5f495eae90c7a264d56fdcc8b28245b0ff5f901a8bca65e3a8",
+     "pages": 98
+    }
+   ]
+  },
+  {
+   "key": "e25",
+   "pncp_id": "11152150000137-1-000184/2026",
+   "url": "https://pncp.gov.br/app/editais/11152150000137/2026/184",
+   "subject": "CONTRATAÇÃO DE EMPRESA PARA A  PRESTAÇÃO DE SERVIÇOS EM TECNOLOGIA DA INFORMAÇÃO E COMUNICAÇÃO EM SAÚDE (TICS) PARA CONTRATAÇÃO POR ASSINATURA DE SOFTWARE DE GESTÃO NO MONITORAMENTO E AVALIAÇÃO DAS AÇÕES E SERVIÇOS DE SAÚDE OFERTADOS NAS UNIDADES DE SAÚDE DA ATENÇÃO PRIMÁRIA À SAÚDE (APS), VISANDO O ATENDIMENTO DAS NECESSIDADES DA REDE DE ATENDIMENTO BÁSICO DE SAÚDE DO  MUNICÍPIO DE GOIÁS, CONFORME  TERMO DE REFERÊNCIA (ANEXO 1), NA FORMA E CONDIÇÕES DA LEI FEDERAL Nº 14.133/21.",
+   "buyer_name": "FUNDO MUNICIPAL DE SAUDE - GOIAS",
+   "state": "GO",
+   "published_at": "2026-11-23T15:42:50",
+   "snapshot_sha256": "6e67e14b25e4f027aa45eaa52dceaf86bc7d6e7f5ef0c6c60fe3a70509e648bb",
+   "documents": [
+    {
+     "title": "EDITAL PE 56-2026 SOFTWARE INDICES SAÚDE",
+     "sha256": "fadfd3d19a42fcc5ae76b29250e2e39d02fcbca74eb3bccb313b8e50c0dbb41b",
+     "pages": 43
+    }
+   ]
+  },
+  {
+   "key": "e26",
+   "pncp_id": "09499757000146-1-000077/2026",
+   "url": "https://pncp.gov.br/app/editais/09499757000146/2026/77",
+   "subject": "Contratação de serviço de fornecimento de créditos, sob demanda, em nuvem pública Google Cloud Platform (GCP) e Serviços Técnicos Especializados, conforme quantitativos e especifi-cações constantes no Anexo I deste Edital.",
+   "buyer_name": "TRIBUNAL DE CONTAS DO CEARA",
+   "state": "CE",
+   "published_at": "2026-11-16T10:34:09",
+   "snapshot_sha256": "075244df2a42f05c29c3c22cc54bd7a33e3bed69a1731138046683bbd61592e3",
+   "documents": [
+    {
+     "title": "EDITAL-16-2026-Google Cloud Platform.pdf",
+     "sha256": "eec6f18c9f93779561b709444fb34cee14ec529ce75500f48c04ae28554c2098",
+     "pages": 100
+    }
+   ]
+  },
+  {
+   "key": "e27",
+   "pncp_id": "00509018000113-1-002570/2026",
+   "url": "https://pncp.gov.br/app/editais/00509018000113/2026/2570",
+   "subject": "Contratação de licença, suporte e atualização, instalação/configuração e suporte do software Veeam, para atender à demanda do Tribunal Regional Eleitoral do Ceará (TRE/CE), nos termos da tabela abaixo, conforme condições e exigências estabelecidas no edital e seus anexos.",
+   "buyer_name": "TRIBUNAL SUPERIOR ELEITORAL",
+   "state": "CE",
+   "published_at": "2026-11-18T04:00:28",
+   "snapshot_sha256": "7d594294dee03510d41e5751a90bf99b5a3db0cb685814d714eb4c602baf83d1",
+   "documents": [
+    {
+     "title": "SEI_0001688627_EDITAL_TRE_CE_90083_2026___PREGAO_ELETRONICO.pdf",
+     "sha256": "a935be7cd571781a1c0f6a0ed58b15601983750c1efc2466cb9f12a13dfae16e",
+     "pages": 102
+    }
+   ]
+  },
+  {
+   "key": "e28",
+   "pncp_id": "00627781000149-1-000052/2026",
+   "url": "https://pncp.gov.br/app/editais/00627781000149/2026/52",
+   "subject": "REGISTRO DE PREÇOS PARA FUTURA E EVENTUAL AQUISIÇÃO DE DIVERSOS EQUIPAMENTOS DE INFORMÁTICA COMO ESTAÇÕES DE TRABALHO, INFRAESTRUTURA DE REDE, SERVIDORES E ENERGIA E DE GESTÃO DOCUMENTAL E APOIO, PARA A CÂMARA MUNICIPAL DE CAXAMBU",
+   "buyer_name": "CAMARA DE VEREADORES DE CAXAMBU",
+   "state": "MG",
+   "published_at": "2026-11-16T15:17:56",
+   "snapshot_sha256": "a852b6424403f5097648d9315b99c2aeb9d4e8e8a75f989a656af84587dbdfe2",
+   "documents": [
+    {
+     "title": "EDITAL.pdf",
+     "sha256": "4dbc7232b91af2b8ab2ce1f8f97f14a2693ae0d299bc351a3ae4a5ae6ced6d5d",
+     "pages": 50
+    }
+   ]
+  },
+  {
+   "key": "e29",
+   "pncp_id": "06981344000105-1-000166/2026",
+   "url": "https://pncp.gov.br/app/editais/06981344000105/2026/166",
+   "subject": "Contratação de licenças de software para a execução de atividades de comunicação, dentre elas, a produção de material de divulgação de eventos, atividades, artes para convites, posts para as redes sociais, relatórios, tratamento de fotos para uso em publicações, ilustração gráfica, bem como criação, edição e gerenciamento de conteúdos digitais, assegurando a continuidade das atividades do Setor Gráfico deste órgão.",
+   "buyer_name": "TRIBUNAL DE JUSTICA DO ESTADO DO PIAUI",
+   "state": "PI",
+   "published_at": "2026-11-19T20:36:44",
+   "snapshot_sha256": "d3935281a5895de21bf2f6636446a533a046916ba9880500396789e0928da946",
+   "documents": [
+    {
+     "title": "SEI_8819413_Edital_de_Licitacao_86.pdf",
+     "sha256": "fc882392043d6d4f8d5c98a995750950e722898e19df70abca5f66d9631512c0",
+     "pages": 39
+    },
+    {
+     "title": "SEI_8819410_Termo_de_Referencia_210.pdf",
+     "sha256": "1000026046d1b2697b068935778f6e35feda542ee4907815d898117474d153de",
+     "pages": 31
+    }
+   ]
+  },
+  {
+   "key": "e30",
+   "pncp_id": "27165208000117-1-000101/2026",
+   "url": "https://pncp.gov.br/app/editais/27165208000117/2026/101",
+   "subject": "aquisição de Material de Informática (Desktop e Notebook), conforme condições, quantidades e exigências estabelecidas neste Edital e seus anexos, solicitadas por meio dos Processos nº 4377/2026 de 20/07/2026, tendo a Secretaria Municipal De Administração e Recursos Humanos – SEMARH, como órgão gerenciador, e as Secretarias: Secretaria Municipal de Governo e Articulação Política – SEMGOV, Secretaria Municipal de Finanças – SEMFI, Procuradoria Geral – PROGER, Secretaria Municipal de  Turismo – SEMTECLA, Secretaria Municipal de  Meio Ambiente – SEMMA, Secretaria Municipal De Agricultura - SEMAG e Secretaria Municipal De Obras, Serviços e Infraestrutura –  SEMOSI, como órgãos participantes.",
+   "buyer_name": "MUNICIPIO DE IBIRACU",
+   "state": "ES",
+   "published_at": "2026-11-19T10:02:31",
+   "snapshot_sha256": "284e57b67a5bda28ad08735e6bc19d7b0b3b9fd7eedd4a4085f0dcc4570b68ba",
+   "documents": [
+    {
+     "title": "EDITAL PE 014 - 2026 - AQUISI??O MATERIAL DE INFOR",
+     "sha256": "c58ffb66198d3ef7b0df7016eee2d3a8ac2a4c1b325f0f826fcc0a8cab4b7f8e",
+     "pages": 62
+    }
+   ]
+  }
+ ],
+ "excluded": {
+  "02879138000138-1-000052/2026": "sem PDF ou DOCX",
+  "83024257000100-1-000536/2026": "fora da faixa de 15 a 150 páginas",
+  "45253346000130-1-000007/2026": "estado já tem o máximo de editais",
+  "09485046000112-1-000020/2026": "mais de 10% das páginas são imagem",
+  "87849923000109-1-000805/2026": "fora da faixa de 15 a 150 páginas",
+  "13504675000110-1-000369/2026": "estado já tem o máximo de editais",
+  "03589068000146-1-000092/2026": "estado já tem o máximo de editais",
+  "96291141000180-1-007999/2026": "mais de 10% das páginas são imagem",
+  "00394452000103-1-024730/2026": "órgão já representado",
+  "07954480000179-1-027755/2026": "nenhum arquivo reconhecido como edital",
+  "13830823000196-1-000081/2026": "estado já tem o máximo de editais",
+  "84306661000130-1-000004/2026": "objeto misto, TI não é o principal",
+  "09048976000109-1-000033/2026": "objeto misto, TI não é o principal",
+  "00394452000103-1-024941/2026": "objeto misto, TI não é o principal",
+  "04477634000190-1-000069/2026": "objeto misto, TI não é o principal",
+  "08927915000159-1-000035/2026": "mais de 10% das páginas são imagem",
+  "00091652000189-1-000001/2027": "estado já tem o máximo de editais",
+  "12600146000157-1-000084/2026": "sem PDF ou DOCX",
+  "82892282000143-1-000531/2026": "estado já tem o máximo de editais",
+  "25043514000155-1-000061/2026": "sem PDF ou DOCX",
+  "11358173000100-1-000050/2026": "estado já tem o máximo de editais",
+  "01598123000139-1-000015/2026": "estado já tem o máximo de editais",
+  "05171939000132-1-000023/2026": "estado já tem o máximo de editais",
+  "83102434000120-1-000200/2026": "estado já tem o máximo de editais",
+  "15126437000305-1-004762/2026": "objeto misto, TI não é o principal",
+  "18125161000177-1-000113/2026": "mais de 10% das páginas são imagem",
+  "00402552000126-1-000695/2026": "estado já tem o máximo de editais",
+  "13718176000125-1-000027/2026": "estado já tem o máximo de editais",
+  "07535446000160-1-000120/2026": "estado já tem o máximo de editais",
+  "18803072000132-1-000194/2026": "mais de 10% das páginas são imagem"
+ }
+}

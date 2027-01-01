@@ -14,6 +14,7 @@ from ..config import get_settings
 from ..llm import Ollama
 from ..models import Chunk, Deadline, Document, Notice, Page, Version
 from ..pncp.client import PncpClient, PncpRef
+from .classify import classify
 from .deadlines import BRASILIA, find_deadlines
 from .extract import ExtractedFile, PageText, UnsupportedFile, extract, ocr_available
 from .segment import build_chunks, segment_document
@@ -151,8 +152,7 @@ def store_version(
     session.add(version)
     session.flush()
 
-    # O edital vem primeiro: é por ele que o leitor começa e é ele que vence em caso de empate.
-    extracted.sort(key=lambda x: "edital" not in f"{x[0].kind} {x[0].title}".lower())
+    documents = []
     for ordinal, (source, f) in enumerate(extracted):
         same_name = f.filename == source.filename
         document = Document(
@@ -169,8 +169,16 @@ def store_version(
             storage_path=_store_file(f.data),
         )
         document.pages = [Page(number=p.number, text=p.text, method=p.method) for p in f.pages]
-        session.add(document)
-        warnings += _coverage_warnings(document)
+        documents.append(document)
+    warnings += classify(documents)
+    # O edital vem primeiro na lista, e o que não vale como edital vai para o fim.
+    position = {"edital": 0, "retificacao": 1, "referencia": 2, "anexo": 3, "auxiliar": 5}
+    documents.sort(key=lambda d: (d.status != "active", position[d.role], d.ordinal))
+    for ordinal, document in enumerate(documents):
+        document.ordinal = ordinal
+        if document.status == "active":
+            warnings += _coverage_warnings(document)
+    session.add_all(documents)
     version.warnings = warnings
     session.flush()
     index_version(session, version, llm, progress)
@@ -222,7 +230,9 @@ def index_version(
     session.execute(delete(Chunk).where(Chunk.version_id == version.id))
     session.execute(delete(Deadline).where(Deadline.version_id == version.id))
     documents = session.scalars(
-        select(Document).where(Document.version_id == version.id).order_by(Document.ordinal)
+        select(Document)
+        .where(Document.version_id == version.id, Document.status == "active")
+        .order_by(Document.ordinal)
     ).all()
 
     chunks: list[Chunk] = []

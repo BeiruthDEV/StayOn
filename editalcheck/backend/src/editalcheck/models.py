@@ -103,6 +103,10 @@ class Document(Base):
     published_at: Mapped[datetime | None]
     source_url: Mapped[str | None] = mapped_column(Text)
     storage_path: Mapped[str] = mapped_column(Text)
+    role: Mapped[str] = mapped_column(String(12), default="anexo")
+    # active: vale e é indexado | superseded: trocado por outro | auxiliary: não faz parte do edital
+    status: Mapped[str] = mapped_column(String(12), default="active")
+    superseded_by: Mapped[uuid.UUID | None]
 
     version: Mapped[Version] = relationship(back_populates="documents")
     pages: Mapped[list["Page"]] = relationship(

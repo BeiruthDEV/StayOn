@@ -18,6 +18,9 @@ class DocumentOut(Out):
     paginated: bool
     published_at: datetime | None
     source_url: str | None
+    role: str
+    status: str
+    superseded_by: uuid.UUID | None
     page_count: int
     unreadable_pages: int
 
