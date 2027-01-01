@@ -129,6 +129,20 @@ def test_parse_date_accepts_long_form_and_refuses_impossible_dates():
     assert parse_date("31/02/2026") is None
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("04/12/2026 às 10h00min.", "10:00"),
+        ("04/12/2026 às 09:30h", "09:30"),
+        ("04/12/2026 – 08:55 h", "08:55"),
+        ("04/12/2026, às 9 horas", "09:00"),
+        ("04/12/2026 com 10 habilitados", "00:00"),
+    ],
+)
+def test_time_formats_found_in_real_notices(text, expected):
+    assert parse_date(text).strftime("%H:%M") == expected
+
+
 def test_highlight_finds_the_quote_on_the_page():
     data = make_pdf(EDITAL_V1)
     text = read_pdf(data)[1].text

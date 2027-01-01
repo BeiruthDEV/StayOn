@@ -17,6 +17,7 @@ from pydantic import Field
 from . import services
 from .agent.categories import BY_KEY
 from .db import session_scope
+from .ingest.deadlines import BRASILIA
 from .llm import LlmError
 from .retrieval.search import Searcher, StaleIndex, Strategy
 from .versions.service import compare_versions
@@ -69,7 +70,9 @@ def listar_editais(
                 "orgao": n.buyer_name,
                 "uf": n.state,
                 "objeto": n.subject,
-                "encerramento": n.proposals_close_at.isoformat() if n.proposals_close_at else None,
+                "encerramento": n.proposals_close_at.astimezone(BRASILIA).isoformat()
+                if n.proposals_close_at
+                else None,
                 "versoes": len(n.versions),
             }
             for n in services.list_notices(session, termo or None, limite)

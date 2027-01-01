@@ -29,7 +29,10 @@ DURATION = (
     r"\d{1,4}\s*(?:\([^)]{2,40}\)\s*)?(?:dias?(?:\s+(?:[úu]te(?:is|l)|corridos?))?|horas?|minutos?|m[eê]s(?:es)?|anos?)"
     r"(?:\s+(?:[úu]te(?:is|l)|corridos?|consecutivos?))?"
 )
-TIME = re.compile(r"\b([01]?\d|2[0-3])\s*(?:h|:|hs|horas)\s*([0-5]\d)?\b")
+# "14h30", "10h00min", "09:30h", "9 horas". O \b final evita ler "10 habilitados" como 10 h.
+TIME = re.compile(
+    r"\b([01]?\d|2[0-3])\s*(?:hs?|:|horas?)\s*([0-5]\d)?(?:\s*(?:hs?|horas?|min|minutos))?\b", re.I
+)
 
 KINDS: list[tuple[str, str, str]] = [
     (
@@ -130,9 +133,12 @@ def find_deadlines(segments: list[Segment]) -> list[DeadlineDraft]:
             if not m:
                 continue
             quoted = re.sub(r"\s+", " ", m[0]).strip()
+            due_at = parse_date(s.text[m.start() :])
+            if due_at and (due_at.hour or due_at.minute):
+                quoted = due_at.strftime("%d/%m/%Y %H:%M")
             items = found.setdefault(kind, [])
             if len(items) < MAX_PER_KIND and all(_canonical(i.value) != _canonical(quoted) for i in items):
-                items.append(DeadlineDraft(kind, quoted, parse_date(s.text[m.start() :]), s))
+                items.append(DeadlineDraft(kind, quoted, due_at, s))
     return [d for items in found.values() for d in items]
 
 

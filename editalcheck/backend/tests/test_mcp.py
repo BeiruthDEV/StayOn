@@ -1,5 +1,6 @@
 import asyncio
 import json
+from datetime import UTC, datetime
 
 import pytest
 from mcp import Client
@@ -70,3 +71,10 @@ def test_checklist_not_generated_yet(notice):
 def test_unknown_notice_is_an_error_the_agent_can_read(db):
     r = call("recuperar_prazos", edital="00394460005887-1-000021/2026")
     assert r.is_error and "não encontrado" in r.content[0].text
+
+
+@pytest.mark.db
+def test_closing_time_is_given_in_brasilia_time(db, notice):
+    notice.proposals_close_at = datetime(2027, 1, 8, 11, 55, tzinfo=UTC)
+    db.commit()
+    assert call("listar_editais")[0]["encerramento"] == "2027-01-08T08:55:00-03:00"
