@@ -79,3 +79,13 @@ def test_renumbering_styles(before):
     after = before.replace("7.16", "7.17").replace("9 DA", "10 DA").replace("3.2", "3.3").replace("a)", "b)")
     r = diff_segments(lines(before), lines(after, "b"))
     assert r.changes == [] and r.renumbered == 1
+
+
+def test_sentence_cut_by_a_page_break_is_not_a_change():
+    whole = [PageText(1, "4.1. Busca por imagem em formatos abertos, com similaridade configurável.")]
+    cut = [
+        PageText(1, "4.1. Busca por imagem em"),
+        PageText(2, "formatos abertos, com similaridade configurável."),
+    ]
+    r = diff_segments([("a", s) for s in segment_document(whole)], [("b", s) for s in segment_document(cut)])
+    assert r.changes == [] and r.unchanged == 1

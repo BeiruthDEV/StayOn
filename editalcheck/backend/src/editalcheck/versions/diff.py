@@ -1,7 +1,7 @@
 """Compara duas versões cláusula a cláusula, sem LLM: o resultado é sempre o mesmo e auditável."""
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from difflib import SequenceMatcher
 
 from rapidfuzz import fuzz
@@ -92,7 +92,29 @@ def word_diff(before: str, after: str) -> list[dict]:
     return out
 
 
+def _join_page_breaks(items: list[Located]) -> list[Located]:
+    """Junta a frase cortada pela quebra de página. Sem isso, o texto que só andou de página vira mudança."""
+    out: list[Located] = []
+    last_page = 0
+    for doc, s in items:
+        previous = out[-1] if out else None
+        if (
+            previous
+            and previous[0] == doc
+            and s.page == last_page + 1
+            and s.text[0].islower()
+            and not NUMBERING.match(s.text)
+            and not previous[1].text.endswith((".", ";", ":"))
+        ):
+            out[-1] = (doc, replace(previous[1], text=f"{previous[1].text} {s.text}"))
+        else:
+            out.append((doc, s))
+        last_page = s.page
+    return out
+
+
 def diff_segments(before: list[Located], after: list[Located]) -> DiffResult:
+    before, after = _join_page_breaks(before), _join_page_breaks(after)
     a, b = [_body(s.text) for _, s in before], [_body(s.text) for _, s in after]
     changes: list[Change] = []
     unchanged = renumbered = 0
