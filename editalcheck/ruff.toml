@@ -1,0 +1,11 @@
+line-length = 110
+target-version = "py312"
+src = ["backend/src", "."]
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "S"]
+# E501: o formatador cuida do código, e prompts e expressões regulares ficam piores quebrados
+ignore = ["S101", "S311", "B008", "E501"]
+
+[lint.per-file-ignores]
+"backend/tests/**" = ["S105", "S106", "S608"]

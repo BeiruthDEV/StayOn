@@ -16,7 +16,7 @@ class Reranker(Protocol):
 class OnnxCrossEncoder:
     def __init__(self, directory: Path, max_length: int = 448, batch: int = 8):
         import onnxruntime as ort
-        from tokenizers import Tokenizer
+        from tokenizers import Padding, Tokenizer, Truncation
 
         self.name = directory.name
         self._batch = batch
@@ -24,9 +24,12 @@ class OnnxCrossEncoder:
             str(directory / "model.onnx"), providers=["CPUExecutionProvider"]
         )
         self._inputs = {i.name for i in self._session.get_inputs()}
-        self._tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
-        self._tokenizer.enable_truncation(max_length, strategy="only_second")
-        self._tokenizer.enable_padding()
+        tokenizer = Tokenizer.from_file(str(directory / "tokenizer.json"))
+        # Só o trecho pode ser cortado: sem a pergunta inteira a nota não faz sentido.
+        tokenizer.truncation = Truncation(max_length, "only_second")
+        pad = "<pad>"
+        tokenizer.padding = Padding(pad_id=tokenizer.compile().token_to_id(pad) or 0, pad_token=pad)
+        self._tokenizer = tokenizer.compile()
 
     def score(self, query: str, texts: list[str]) -> list[float]:
         import numpy as np

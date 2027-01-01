@@ -10,13 +10,16 @@ from pathlib import Path
 from typing import Annotated
 
 import httpx
+import psycopg
 import typer
 from langgraph.checkpoint.memory import InMemorySaver
+from psycopg import sql
 from sqlalchemy import select
 
 from editalcheck.agent.checklist import ChecklistAgent
 from editalcheck.agent.guard import is_suspicious
 from editalcheck.agent.qa import QaAgent
+from editalcheck.cli import migrar
 from editalcheck.config import get_settings
 from editalcheck.db import session_scope
 from editalcheck.ingest.extract import PageText
@@ -46,6 +49,24 @@ from .metrics import Span, covers, first_hit_rank, matches
 
 app = typer.Typer(no_args_is_help=True, help=__doc__)
 DEPTH = 10
+
+
+@app.callback()
+def _setup() -> None:
+    """Banco separado, para os editais do teste não aparecerem na lista de quem usa o produto."""
+    s = get_settings()
+    s.database_url += "_bench"
+    if not s.reranker_dir.is_absolute():
+        s.reranker_dir = Path(__file__).parents[1] / "backend" / s.reranker_dir
+
+
+def _create_database() -> None:
+    url = get_settings().psycopg_url
+    base, name = url.removesuffix("_bench"), url.rsplit("/", 1)[1]
+    with psycopg.connect(base, autocommit=True) as db:
+        if not db.execute("SELECT 1 FROM pg_database WHERE datname = %s", [name]).fetchone():
+            db.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+    migrar()
 
 
 def _documents(session, version_id: uuid.UUID) -> dict[uuid.UUID, str]:
@@ -113,6 +134,7 @@ def conferir(revisor: str) -> None:
 @app.command()
 def indexar() -> None:
     """Carrega os textos congelados no banco e gera os embeddings."""
+    _create_database()
     started = time.perf_counter()
     for n in load_manifest():
         with session_scope() as session:

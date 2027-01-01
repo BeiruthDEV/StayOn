@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "editalcheck": {
+      "command": "docker",
+      "args": ["compose", "exec", "-T", "api", "editalcheck-mcp"]
+    }
+  }
+}

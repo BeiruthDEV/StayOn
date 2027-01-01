@@ -12,6 +12,10 @@ export type DocumentInfo = {
   id: string;
   title: string;
   kind: string | null;
+  role: "edital" | "referencia" | "anexo" | "retificacao" | "auxiliar";
+  /** Só documentos ativos entram na busca e no checklist. */
+  status: "active" | "superseded" | "auxiliary";
+  superseded_by: string | null;
   size_bytes: number;
   paginated: boolean;
   published_at: string | null;

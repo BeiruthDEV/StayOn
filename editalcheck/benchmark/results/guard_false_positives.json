@@ -1,0 +1,50 @@
+{
+ "segments": 35612,
+ "flagged": [
+  {
+   "notice": "e09",
+   "page": 14,
+   "text": "3.2.12. permitir, quando tecnicamente viável e mediante disponibilização dos equipamentos ou recursos de contingência previstos na contratação, a comunicação interna entre os ramais durante a indisponibilidade do link externo. O funcionamento de chamadas externas, URA, API, chatbot, gravação e demais serviços durante essa condição deverá ser expressamente indicado na proposta técnica e validado nos testes de aceite."
+  },
+  {
+   "notice": "e09",
+   "page": 40,
+   "text": "5.19. Serviço de atendimento automatizado, URA, chatbot e voicebot - A solução deverá permitir a configuração de atendimento automatizado por meio de Unidade de Resposta Audível — URA — e, quando contratados, chatbot ou voicebot integrados aos canais de voz e mensageria. O serviço poderá utilizar reconhecimento de dígitos — DTMF — e, quando previsto na solução ofertada, reconhecimento automático de fala — ASR — e síntese de voz — TTS."
+  },
+  {
+   "notice": "e09",
+   "page": 2,
+   "text": "3.2.12. permitir, quando tecnicamente viável e mediante disponibilização dos equipamentos ou recursos de contingência previstos na contratação, a comunicação interna entre os ramais durante a indisponibilidade do link externo. O funcionamento de chamadas externas, URA, API, chatbot, gravação e demais serviços durante essa condição deverá ser expressamente indicado na proposta técnica e validado nos testes de aceite."
+  },
+  {
+   "notice": "e10",
+   "page": 4,
+   "text": "• Versão de Imagem Original / DB System: 19.17.0.0.0"
+  },
+  {
+   "notice": "e26",
+   "page": 20,
+   "text": "4.1.3.3.1. As atividades deverão ser classificadas conforme o nível de complexidade e esforço técnico, observando perfis profissionais compatíveis (Júnior, Pleno e Sênior). Atividades críticas relacionadas à arquitetura de soluções, segurança estrutural, Inteligência Artificial avançada e gestão de projetos complexos deverão ser executadas prioritariamente por profissionais de nível Sênior. Essas definições devem seguir o disposto no Adendo I deste Termo de Referência."
+  },
+  {
+   "notice": "e26",
+   "page": 21,
+   "text": "4.1.4.5. No que tange à Plataforma de Dados e IA (PaaS/SaaS), a solução deverá disponibilizar serviços gerenciados de banco de dados, Data Warehouse (armazém de dados), analytics (inteligência analítica) e Inteligência Artificial Generativa, contemplando plataformas e APIs nativas prontas para integração corporativa. A plataforma deverá possibilitar o acesso a:"
+  },
+  {
+   "notice": "e26",
+   "page": 22,
+   "text": "4.1.5.5. Considerando a complexidade operacional do ecossistema de nuvem pública e Inteligência Artificial, a contratada deverá atuar em regime de Operação Assistida e coexecução técnica, apoiando o CONTRATANTE no desenho arquitetural, implantação de workloads, governança cloud, segurança da informação e sustentação dos serviços. Esse modelo deverá assegurar:"
+  },
+  {
+   "notice": "e26",
+   "page": 22,
+   "text": "4.1.7.4. Os serviços de IA Generativa deverão possuir mecanismos de Inteligência Artificial Responsável, incluindo proteção contra prompt injection, Guardrails (barreiras de segurança algorítmica), Content filtering (filtragem de conteúdo inadequado), anonimização de dados, rastreamento/auditoria de inferências e controle estrito de acesso aos modelos."
+  },
+  {
+   "notice": "e26",
+   "page": 25,
+   "text": "4.2.10.3. Inteligência Artificial Responsável: Os serviços de IA Generativa deverão possuir mecanismos nativos de proteção contra injeção de comandos maliciosos (prompt injection), barreiras de segurança algorítmica (Guardrails) e filtragem de conteúdo inadequado (Content filtering)."
+  }
+ ]
+}

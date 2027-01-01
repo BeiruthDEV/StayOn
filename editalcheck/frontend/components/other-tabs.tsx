@@ -80,8 +80,10 @@ export function VersionsTab({
   const options = byVersion
     ? notice.versions.map((v) => ({ id: v.id, label: `Versão ${v.number}, de ${formatDate(v.captured_at)}` }))
     : last.documents.map((d) => ({ id: d.id, label: d.title }));
-  const [before, setBefore] = useState(byVersion ? options[options.length - 2].id : "");
-  const [after, setAfter] = useState(byVersion ? options[options.length - 1].id : "");
+  // Muitos órgãos anexam o retificado ao lado do original, sem abrir versão nova no PNCP.
+  const replaced = last.documents.find((d) => d.status === "superseded" && d.superseded_by);
+  const [before, setBefore] = useState(byVersion ? options[options.length - 2].id : (replaced?.id ?? ""));
+  const [after, setAfter] = useState(byVersion ? options[options.length - 1].id : (replaced?.superseded_by ?? ""));
   const [onlyFacts, setOnlyFacts] = useState(false);
   const ready = before && after && before !== after;
   const path = byVersion ? `/notices/${notice.id}/diff` : "/documents/diff";
@@ -104,7 +106,9 @@ export function VersionsTab({
       <div className="grid gap-3 rounded-lg border border-line bg-surface p-4 text-sm sm:grid-cols-2">
         {!byVersion && (
           <p className="text-muted sm:col-span-2">
-            Só há uma versão importada. Se o edital original e o retificado estão nos arquivos abaixo, compare os dois.
+            {replaced
+              ? "O órgão publicou o edital original e o retificado na mesma versão. Eles já estão selecionados."
+              : "Só há uma versão importada. Se o original e o retificado estão entre os arquivos, escolha os dois."}
           </p>
         )}
         {(
@@ -232,11 +236,20 @@ export function FilesTab({ notice, onOpen }: { notice: NoticeData; onOpen: (docu
             {v.documents.map((d) => (
               <li key={d.id} className="flex flex-wrap items-center gap-3 p-4">
                 <div className="min-w-0 flex-1 basis-52">
-                  <p className="font-medium break-words">{d.title}</p>
+                  <p className="font-medium break-words">
+                    {d.title} {d.status !== "active" && <Tag tone="warn">Fora da análise</Tag>}
+                  </p>
                   <p className="text-sm text-muted tabular-nums">
                     {d.kind && `${d.kind} · `}
-                    {d.page_count} {d.paginated ? "páginas" : "blocos"} · {(d.size_bytes / 1e6).toFixed(1)} MB
+                    {d.page_count} {d.paginated ? "páginas" : "blocos"} · {(d.size_bytes / 1e6).toFixed(1).replace(".", ",")} MB
                   </p>
+                  {d.status !== "active" && (
+                    <p className="text-sm text-muted">
+                      {d.status === "auxiliary"
+                        ? "Parece não fazer parte do edital (estudo, parecer ou aviso)."
+                        : `Substituído por ${v.documents.find((x) => x.id === d.superseded_by)?.title ?? "outro arquivo"}.`}
+                    </p>
+                  )}
                 </div>
                 {v.id === notice.versions[notice.versions.length - 1].id && (
                   <Button onClick={() => onOpen(d.id)}>Abrir</Button>
