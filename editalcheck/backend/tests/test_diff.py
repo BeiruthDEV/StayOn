@@ -1,0 +1,48 @@
+from editalcheck.ingest.extract import read_pdf
+from editalcheck.ingest.segment import segment_document
+from editalcheck.versions.diff import classify, diff_segments, word_diff
+
+from .conftest import EDITAL_V1, EDITAL_V2, make_pdf
+
+
+def located(pages, doc="a"):
+    return [(doc, s) for s in segment_document(read_pdf(make_pdf(pages)))]
+
+
+def test_same_content_has_no_changes():
+    r = diff_segments(located(EDITAL_V1), located(EDITAL_V1, "b"))
+    assert r.changes == [] and r.unchanged > 10
+
+
+def test_finds_what_changed_and_says_why_it_matters():
+    r = diff_segments(located(EDITAL_V1), located(EDITAL_V2, "b"))
+    changed = {c.after.text[:4]: c for c in r.changes if c.kind == "changed"}
+    assert set(changed) == {"2.1.", "3.4."}
+    assert changed["2.1."].tags == ["prazo"]
+    assert changed["3.4."].tags == ["valor", "habilitacao"]
+    (added,) = [c for c in r.changes if c.kind == "added"]
+    assert "almoxarifado" in added.after.text and added.before is None
+
+
+def test_renumbered_clause_is_not_a_change():
+    after = [EDITAL_V1[0], EDITAL_V1[1].replace("3.4.", "3.5."), *EDITAL_V1[2:]]
+    r = diff_segments(located(EDITAL_V1), located(after, "b"))
+    assert r.changes == [] and r.renumbered == 1
+
+
+def test_moved_clause_is_not_removed_and_added():
+    lines = EDITAL_V1[1].split("\n")
+    lines[2], lines[4] = lines[4], lines[2]
+    r = diff_segments(located(EDITAL_V1), located([EDITAL_V1[0], "\n".join(lines), *EDITAL_V1[2:]], "b"))
+    assert [c for c in r.changes if c.kind != "changed"] == []
+
+
+def test_wording_change_has_no_number_tag():
+    assert classify("5.1. Entregar na sede", "5.1. Entregar no almoxarifado") == ["redacao"]
+
+
+def test_word_diff_rebuilds_both_sides():
+    before, after = "prazo de 30 dias corridos", "prazo de 45 dias úteis corridos"
+    ops = word_diff(before, after)
+    assert "".join(o["text"] for o in ops if o["op"] != "added") == before
+    assert "".join(o["text"] for o in ops if o["op"] != "removed") == after

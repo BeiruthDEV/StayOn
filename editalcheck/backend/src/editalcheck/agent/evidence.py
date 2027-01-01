@@ -1,0 +1,116 @@
+"""Monta os trechos numerados do prompt e converte os números devolvidos em citações literais."""
+
+import re
+import uuid
+from dataclasses import dataclass, field
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..models import Page
+from ..retrieval.search import Hit
+from .guard import PLACEHOLDER, is_suspicious, neutralize
+
+
+@dataclass
+class Evidence:
+    number: int
+    document_id: uuid.UUID
+    document_title: str
+    paginated: bool
+    page: int
+    start: int
+    end: int
+    quote: str
+    chunk_id: int
+    suspicious: bool = False
+
+    def citation(self) -> dict:
+        return {
+            "document_id": str(self.document_id),
+            "document_title": self.document_title,
+            "paginated": self.paginated,
+            "page": self.page,
+            "start": self.start,
+            "end": self.end,
+            "quote": self.quote,
+        }
+
+
+@dataclass
+class EvidencePack:
+    prompt: str
+    items: dict[int, Evidence] = field(default_factory=dict)
+
+    @property
+    def suspicious(self) -> list[Evidence]:
+        return [e for e in self.items.values() if e.suspicious]
+
+    def resolve(self, numbers: list[int], limit: int = 3) -> list[Evidence]:
+        """Ignora números inventados e segmentos omitidos pela defesa."""
+        out: list[Evidence] = []
+        for n in numbers:
+            e = self.items.get(n)
+            if e and not e.suspicious and e not in out:
+                out.append(e)
+        return out[:limit]
+
+
+def build_pack(session: Session, hits: list[Hit], guard: bool = True) -> EvidencePack:
+    wanted = {(h.document_id, s["page"]) for h in hits for s in h.segments}
+    texts: dict[tuple[uuid.UUID, int], str] = {}
+    if wanted:
+        rows = session.execute(
+            select(Page.document_id, Page.number, Page.text).where(
+                Page.document_id.in_({d for d, _ in wanted}), Page.number.in_({p for _, p in wanted})
+            )
+        )
+        texts = {(r.document_id, r.number): r.text for r in rows}
+
+    pack, blocks, number = EvidencePack(""), [], 0
+    for hit in hits:
+        lines = []
+        for s in hit.segments:
+            number += 1
+            quote = re.sub(r"\s+", " ", texts[(hit.document_id, s["page"])][s["start"] : s["end"]]).strip()
+            suspicious = guard and is_suspicious(quote)
+            pack.items[number] = Evidence(
+                number,
+                hit.document_id,
+                hit.document_title,
+                hit.paginated,
+                s["page"],
+                s["start"],
+                s["end"],
+                quote,
+                hit.chunk_id,
+                suspicious,
+            )
+            shown = PLACEHOLDER if suspicious else neutralize(quote) if guard else quote
+            lines.append(f"[{number}] {shown}")
+        blocks.append(f"## {neutralize(hit.section)}\n" + "\n".join(lines))
+    pack.prompt = "\n\n".join(blocks)
+    return pack
+
+
+def numbers_in(text: str) -> set[str]:
+    """Números normalizados: "1.000,00" e "1000" contam como o mesmo valor."""
+    out = set()
+    for raw in re.findall(r"\d[\d.,/]*\d|\d", text):
+        value = re.sub(r"(?<=\d)\.(?=\d{3}(?:\D|$))", "", raw)
+        out.add(re.sub(r",0+$", "", value).lstrip("0") or "0")
+    return out
+
+
+def missing_numbers(answer: str, question: str, cited: list[Evidence]) -> set[str]:
+    supported = numbers_in(question) | {n for e in cited for n in numbers_in(e.quote)}
+    return numbers_in(answer) - supported
+
+
+def repair_support(answer: str, question: str, cited: list[Evidence], pack: EvidencePack) -> list[Evidence]:
+    """Se um número da resposta está em outro segmento mostrado ao modelo, esse segmento entra na citação."""
+    for n in sorted(missing_numbers(answer, question, cited)):
+        source = next((e for e in pack.items.values() if not e.suspicious and n in numbers_in(e.quote)), None)
+        if source and source not in cited:
+            cited = [*cited, source]
+    return cited

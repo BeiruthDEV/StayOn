@@ -1,0 +1,13 @@
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.env
+backend/storage/
+backend/models/
+benchmark/.cache/
+frontend/.next/
+frontend/node_modules/
+frontend/next-env.d.ts
+!CLAUDE.md
