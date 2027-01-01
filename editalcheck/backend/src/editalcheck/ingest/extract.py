@@ -5,6 +5,7 @@ chegar sem extensão ou um ZIP se chamar "edital.pdf".
 """
 
 import io
+import os
 import re
 import shutil
 import subprocess
@@ -14,6 +15,7 @@ import zipfile
 from dataclasses import dataclass, field
 
 import pypdfium2 as pdfium
+from PIL.Image import Image
 
 from ..config import get_settings
 
@@ -96,28 +98,36 @@ def _read_zip(data: bytes) -> list[ExtractedFile]:
 
 
 def read_pdf(data: bytes) -> list[PageText]:
+    """A trava é solta entre as páginas e durante o OCR, para a interface continuar abrindo documentos."""
     pages: list[PageText] = []
     with PDFIUM_LOCK:
         try:
             pdf = pdfium.PdfDocument(data)
         except pdfium.PdfiumError as e:
             raise UnsupportedFile(f"PDF ilegível ou protegido: {e}") from e
-        try:
-            for i in range(len(pdf)):
+        total = len(pdf)
+    try:
+        for i in range(total):
+            image = None
+            with PDFIUM_LOCK:
                 page = pdf[i]
                 textpage = page.get_textpage()
                 text = clean_text(textpage.get_text_range())
-                method = "text"
-                if len(re.sub(r"\s", "", text)) < MIN_TEXT_CHARS:
-                    recognized = clean_text(_ocr(page))
-                    if len(recognized) > len(text):
-                        text, method = recognized, "ocr"
-                    elif not text:
-                        method = "empty"
-                pages.append(PageText(i + 1, text, method))
+                short = len(re.sub(r"\s", "", text)) < MIN_TEXT_CHARS
+                if short and ocr_available():
+                    image = page.render(scale=200 / 72, grayscale=True).to_pil()
                 textpage.close()
                 page.close()
-        finally:
+            method = "text"
+            if short:
+                recognized = clean_text(_ocr(image)) if image else ""
+                if len(recognized) > len(text):
+                    text, method = recognized, "ocr"
+                elif not text:
+                    method = "empty"
+            pages.append(PageText(i + 1, text, method))
+    finally:
+        with PDFIUM_LOCK:
             pdf.close()
     return pages
 
@@ -126,11 +136,9 @@ def ocr_available() -> bool:
     return get_settings().ocr_enabled and shutil.which("tesseract") is not None
 
 
-def _ocr(page: pdfium.PdfPage) -> str:
-    if not ocr_available():
-        return ""
+def _ocr(image: Image) -> str:
     buf = io.BytesIO()
-    page.render(scale=200 / 72, grayscale=True).to_pil().save(buf, format="PNG")
+    image.save(buf, format="PNG")
     try:
         r = subprocess.run(  # noqa: S603
             ["tesseract", "-", "-", "-l", "por", "--psm", "3"],  # noqa: S607
@@ -138,6 +146,8 @@ def _ocr(page: pdfium.PdfPage) -> str:
             capture_output=True,
             timeout=120,
             check=False,
+            # Com várias threads o Tesseract disputa núcleos com o modelo e fica muito mais lento.
+            env={**os.environ, "OMP_THREAD_LIMIT": "1"},
         )
     except subprocess.TimeoutExpired:
         return ""

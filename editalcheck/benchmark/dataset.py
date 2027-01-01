@@ -4,12 +4,15 @@ import gzip
 import hashlib
 import json
 from dataclasses import dataclass
+from functools import cache
 from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from editalcheck.ingest.extract import PageText
 from editalcheck.ingest.importer import index_version
+from editalcheck.ingest.segment import build_chunks, segment_document
 from editalcheck.models import Document, Notice, Page, Version
 from editalcheck.review.service import find_quote
 
@@ -69,6 +72,17 @@ def write_snapshot(key: str, data: dict) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+@cache
+def index_fingerprint(key: str) -> str:
+    """Muda quando muda o texto congelado ou a divisão em trechos, para nunca medir com índice velho."""
+    digest = hashlib.sha256()
+    for d in read_snapshot(key)["documents"]:
+        segments = segment_document([PageText(**p) for p in d["pages"]])
+        for c in build_chunks(segments, d["title"]):
+            digest.update(f"{c.section}\n{c.text}\n".encode())
+    return digest.hexdigest()
+
+
 def load_version(session: Session, key: str) -> Version:
     """Indexa o edital a partir do texto congelado. Não baixa nada e não depende do PNCP estar no ar."""
     entry = next(n for n in load_manifest() if n["key"] == key)
@@ -76,9 +90,9 @@ def load_version(session: Session, key: str) -> Version:
     digest = hashlib.sha256(raw).hexdigest()
     if digest != entry["snapshot_sha256"]:
         raise RuntimeError(f"O texto congelado de {key} não bate com o manifesto.")
-    notice_id = f"bench:{key}"
+    notice_id, fingerprint = f"bench:{key}", index_fingerprint(key)
     notice = session.scalar(select(Notice).where(Notice.pncp_id == notice_id))
-    if notice and notice.versions and notice.versions[0].fingerprint == digest:
+    if notice and notice.versions and notice.versions[0].fingerprint == fingerprint:
         version = notice.versions[0]
         index_is_current = version.embed_model is not None
         return version if index_is_current else _index(session, version)
@@ -89,7 +103,7 @@ def load_version(session: Session, key: str) -> Version:
     notice = Notice(pncp_id=notice_id, subject=entry["subject"], buyer_name=entry["buyer_name"])
     session.add(notice)
     session.flush()
-    version = Version(notice_id=notice.id, number=1, fingerprint=digest)
+    version = Version(notice_id=notice.id, number=1, fingerprint=fingerprint)
     session.add(version)
     session.flush()
     for i, d in enumerate(data["documents"]):

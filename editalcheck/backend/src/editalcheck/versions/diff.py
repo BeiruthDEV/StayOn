@@ -8,7 +8,15 @@ from rapidfuzz import fuzz
 
 from ..ingest.segment import Segment
 
-NUMBERING = re.compile(r"^(?:\d{1,2}(?:\.\d{1,3})*[.)\-–]?|[a-z]{1,2}[.)]|[IVXL]{1,5}\s?[-–.)])\s+")
+# Numeração de cláusula não conta como mudança, e "7.16. Não" é igual a "7.16.Não". Número solto no início
+# ("10 dias", "15 Notebooks", "1.956 unidades") é conteúdo: na dúvida, a mudança aparece.
+NUMBERING = re.compile(
+    r"^(?:\d{1,2}(?:\.\d{1,2})*[.)\-–](?:\s+|(?=[^\W\d]))"
+    r"|\d{1,2}(?:\.\d{1,2})+\s+(?=[A-ZÀ-Ý][a-zà-ÿ]|[AOEÀ]\s+[a-zà-ÿ])"
+    r"|\d{1,2}(?:\.\d{1,2})*\s+(?=D[AOE]S?\s)"
+    r"|[a-z]{1,2}(?:\)\s*|\.\s+)"
+    r"|[IVXL]{1,5}\s?[-–.)]\s+)"
+)
 FACTS = {
     "prazo": re.compile(
         r"\b\d{1,2}[/.]\d{1,2}[/.]\d{4}\b|\b\d{1,2}[h:]\d{0,2}\b"

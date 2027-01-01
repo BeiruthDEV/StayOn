@@ -34,7 +34,7 @@ export default function Home() {
           <input
             aria-label="Filtrar por objeto ou órgão"
             placeholder="Filtrar por objeto ou órgão"
-            className="field max-w-xs"
+            className="field sm:max-w-xs"
             value={term}
             onChange={(e) => setTerm(e.target.value)}
           />
@@ -80,7 +80,7 @@ export default function Home() {
           </ul>
         )}
       </section>
-      <div className="space-y-4">
+      <div className="space-y-4 max-lg:order-first">
         {health && !health.ollama && (
           <Notice tone="bad">O Ollama está fora do ar. Importar, perguntar e gerar checklist não vão funcionar.</Notice>
         )}

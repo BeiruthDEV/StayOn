@@ -52,7 +52,9 @@ KINDS: list[tuple[str, str, str]] = [
     ),
     (
         "envio_habilitacao",
-        r"documentos?[^.;]{0,40}habilita[çc][ãa]o[^.;]{0,160}prazo|prazo[^.;]{0,80}documentos?[^.;]{0,30}habilita[çc][ãa]o",
+        # Validade de certidão também é "prazo" e não interessa aqui.
+        r"documentos?[^.;]{0,40}habilita[çc][ãa]o[^.;]{0,160}prazo(?! de validade)"
+        r"|prazo(?! de validade)[^.;]{0,80}documentos?[^.;]{0,30}habilita[çc][ãa]o",
         DURATION,
     ),
     ("recurso", r"raz[õo]es (?:do|de) recurso|raz[õo]es recursais|recurso[^.;]{0,40}prazo", DURATION),

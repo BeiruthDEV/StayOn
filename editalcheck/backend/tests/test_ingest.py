@@ -145,3 +145,18 @@ def test_highlight_picks_the_right_occurrence():
     (first,) = locate_on_page(data, 1, text, 0, 30)
     (second,) = locate_on_page(data, 1, text, last, len(text))
     assert second[1] > first[1]
+
+
+SUBJECTS = ["entrega", "pagamento", "garantia", "multa", "vigência", "recurso"]
+
+
+def test_long_running_header_is_dropped_whole():
+    header = [f"Linha fixa {c} do cabeçalho" for c in "ABCDEFG"]
+    clauses = [f"{n}.1. Cláusula sobre {subject}." for n, subject in enumerate(SUBJECTS, 1)]
+    pages = [PageText(n, "\n".join([*header, c])) for n, c in enumerate(clauses, 1)]
+    assert [s.text for s in segment_document(pages)] == clauses
+
+
+def test_certificate_validity_is_not_a_submission_deadline():
+    pages = [PageText(1, "9.1. Os documentos de habilitação deverão estar no prazo de validade de 90 dias.")]
+    assert "envio_habilitacao" not in {d.kind for d in find_deadlines(segment_document(pages))}

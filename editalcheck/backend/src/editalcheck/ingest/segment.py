@@ -54,7 +54,7 @@ def _mask(line: str) -> str:
     return re.sub(r"\d+", "#", line.lower()).strip()
 
 
-def repeated_lines(pages: list[PageText], edge: int = 5) -> set[str]:
+def repeated_lines(pages: list[PageText], edge: int = 8) -> set[str]:
     """Cabeçalhos e rodapés: linhas que se repetem nas bordas de boa parte das páginas."""
     if len(pages) < 4:
         return set()
