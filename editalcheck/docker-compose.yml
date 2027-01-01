@@ -1,0 +1,66 @@
+name: editalcheck
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: editalcheck
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-editalcheck}
+      POSTGRES_DB: editalcheck
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U editalcheck"]
+      interval: 3s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:0.40.26
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: [ollama:/root/.ollama]
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      retries: 20
+
+  # Baixa os modelos na primeira subida e termina.
+  models:
+    image: ollama/ollama:0.40.26
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["sh", "-c", "ollama pull ${LLM_MODEL:-qwen3.5:4b} && ollama pull ${EMBED_MODEL:-granite-embedding:278m}"]
+    depends_on:
+      ollama: { condition: service_healthy }
+
+  api:
+    build: ./backend
+    environment:
+      EDITALCHECK_DATABASE_URL: postgresql+psycopg://editalcheck:${POSTGRES_PASSWORD:-editalcheck}@db:5432/editalcheck
+      EDITALCHECK_OLLAMA_URL: http://ollama:11434
+      EDITALCHECK_LLM_MODEL: ${LLM_MODEL:-qwen3.5:4b}
+      EDITALCHECK_EMBED_MODEL: ${EMBED_MODEL:-granite-embedding:278m}
+      EDITALCHECK_STORAGE_DIR: /data/storage
+      EDITALCHECK_RERANKER_DIR: /data/models/mmarco-mMiniLMv2-L12-H384-v1
+      EDITALCHECK_BENCHMARK_DIR: /benchmark/results
+    ports: ["127.0.0.1:8000:8000"]
+    volumes:
+      - data:/data
+      - ./benchmark:/benchmark:ro
+    depends_on:
+      db: { condition: service_healthy }
+      ollama: { condition: service_healthy }
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        API_URL: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [api]
+
+volumes:
+  db:
+  ollama:
+  data:

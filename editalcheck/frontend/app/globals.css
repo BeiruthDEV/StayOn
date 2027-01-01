@@ -1,0 +1,87 @@
+@import "tailwindcss";
+@import "@fontsource-variable/public-sans/wght.css";
+@import "@fontsource-variable/source-serif-4/opsz.css";
+
+@theme {
+  --font-sans: "Public Sans Variable", system-ui, sans-serif;
+  /* Serifa só em texto copiado do edital: a fonte diz quem está falando. */
+  --font-quote: "Source Serif 4 Variable", Georgia, serif;
+
+  --color-canvas: #eef1f0;
+  --color-surface: #ffffff;
+  --color-sunken: #f6f8f7;
+  --color-line: #d5dcd9;
+  --color-ink: #16211d;
+  --color-muted: #55645e;
+  --color-accent: #0b5d4b;
+  --color-accent-soft: #dcece7;
+  --color-marker: #ffe45c;
+  --color-ok: #17693a;
+  --color-ok-soft: #ddf0e3;
+  --color-warn: #7d4e00;
+  --color-warn-soft: #fbedd0;
+  --color-bad: #a3261d;
+  --color-bad-soft: #fae1de;
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button,
+  select,
+  summary,
+  [role="tab"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  /* Abaixo de 16px o Safari do iPhone dá zoom ao tocar no campo. */
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+}
+
+@layer components {
+  .field {
+    width: 100%;
+    min-height: 2.5rem;
+    border: 1px solid #a9b5b0;
+    border-radius: 6px;
+    background: var(--color-surface);
+    padding: 0.4rem 0.7rem;
+  }
+  .marker {
+    background: var(--color-marker);
+    mix-blend-mode: multiply;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
