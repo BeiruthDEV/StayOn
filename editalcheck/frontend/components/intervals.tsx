@@ -55,36 +55,44 @@ export function Intervals({ rows }: { rows: { label: string; value: Estimate; st
 
 export function Table({ caption, head, rows }: { caption?: string; head: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={caption ?? head.filter(Boolean).join(", ")}>
-      <table className="w-full min-w-[560px] text-sm">
-        {caption && <caption className="mb-2 text-left text-muted">{caption}</caption>}
-        <thead>
-          <tr className="border-b border-[#a9b5b0] text-left">
-            {head.map((h) => (
-              <th key={h} scope="col" className="py-2 pr-4 align-bottom font-semibold">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-line tabular-nums">
-          {rows.map((cells, i) => (
-            <tr key={i}>
-              {cells.map((c, n) =>
-                n === 0 ? (
-                  <th key={n} scope="row" className="py-2 pr-4 text-left font-medium">
-                    {c}
-                  </th>
-                ) : (
-                  <td key={n} className="py-2 pr-4">
-                    {c}
-                  </td>
-                ),
-              )}
+    <div>
+      {/* Fora da área que rola, senão a legenda some junto com as colunas no celular. */}
+      {caption && <p className="mb-2 text-sm text-muted">{caption}</p>}
+      <div
+        className="overflow-x-auto"
+        tabIndex={0}
+        role="region"
+        aria-label={caption ?? head.filter(Boolean).join(", ")}
+      >
+        <table aria-label={caption} className="w-full min-w-[560px] text-sm">
+          <thead>
+            <tr className="border-b border-[#a9b5b0] text-left">
+              {head.map((h) => (
+                <th key={h} scope="col" className="py-2 pr-4 align-bottom font-semibold">
+                  {h}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-line tabular-nums">
+            {rows.map((cells, i) => (
+              <tr key={i}>
+                {cells.map((c, n) =>
+                  n === 0 ? (
+                    <th key={n} scope="row" className="py-2 pr-4 text-left font-medium">
+                      {c}
+                    </th>
+                  ) : (
+                    <td key={n} className="py-2 pr-4">
+                      {c}
+                    </td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

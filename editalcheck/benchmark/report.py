@@ -31,7 +31,9 @@ def _pct(e: dict | Estimate) -> str:
     e = e.as_dict() if isinstance(e, Estimate) else e
     if e["n"] == 0 or math.isnan(e["value"]):
         return "sem dados"
-    return f"{e['value']:.1%} ({e['low']:.0%} a {e['high']:.0%})".replace(".", ",")
+    # Meio para cima, igual à página do benchmark. O formato do Python daria 72% para 72,5%.
+    low, high = (math.floor(e[k] * 100 + 0.5) for k in ("low", "high"))
+    return f"{e['value']:.1%} ({low}% a {high}%)".replace(".", ",")
 
 
 def retrieval(rows: list[dict]) -> dict:
@@ -175,7 +177,13 @@ def build(results: Path, dataset: Path) -> dict:
         "injection": {},
         "extraction": {},
     }
-    pairs = [("hybrid", "text"), ("hybrid", "vector"), ("hybrid", "hybrid_rrf"), ("vector", "text")]
+    pairs = [
+        ("hybrid", "text"),
+        ("hybrid", "vector"),
+        ("hybrid", "hybrid_rrf"),
+        ("hybrid_rrf", "text"),
+        ("vector", "text"),
+    ]
     summary["comparisons"] = [
         paired(found, "r5", a, b) for a, b in pairs if {a, b} <= set(summary["retrieval"])
     ]

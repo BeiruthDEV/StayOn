@@ -14,10 +14,10 @@ Entre parênteses, o intervalo de 95% por bootstrap que reamostra editais inteir
 
 | Busca | Recall@1 | Recall@3 | Recall@5 | Recall@10 | MRR@10 | p50 | p95 |
 |---|---|---|---|---|---|---|---|
-| Textual (BM25) | 52,5% (43% a 63%) | 72,5% (62% a 82%) | 77,5% (67% a 87%) | 88,8% (81% a 95%) | 0.65 | 10 ms | 19 ms |
+| Textual (BM25) | 52,5% (43% a 63%) | 72,5% (63% a 82%) | 77,5% (67% a 87%) | 88,8% (81% a 95%) | 0.65 | 10 ms | 19 ms |
 | Vetorial | 32,5% (22% a 43%) | 53,8% (41% a 66%) | 68,8% (56% a 80%) | 78,8% (69% a 88%) | 0.46 | 30 ms | 53 ms |
-| Híbrida sem reranking | 47,5% (35% a 60%) | 73,8% (63% a 84%) | 81,2% (72% a 89%) | 83,8% (75% a 92%) | 0.62 | 45 ms | 79 ms |
-| Híbrida com reranking | 73,8% (62% a 85%) | 90,0% (82% a 96%) | 91,2% (85% a 96%) | 92,5% (87% a 98%) | 0.82 | 1181 ms | 1487 ms |
+| Híbrida sem reranking | 47,5% (35% a 60%) | 73,8% (63% a 84%) | 81,2% (73% a 89%) | 83,8% (75% a 92%) | 0.62 | 45 ms | 79 ms |
+| Híbrida com reranking | 73,8% (63% a 85%) | 90,0% (83% a 96%) | 91,2% (85% a 96%) | 92,5% (87% a 98%) | 0.82 | 1181 ms | 1487 ms |
 
 Diferença de Recall@5 na mesma pergunta:
 
@@ -26,6 +26,7 @@ Diferença de Recall@5 na mesma pergunta:
 | Híbrida com reranking contra Textual (BM25) | +13,8 p.p. (+5 a +23) | 13 | 2 |
 | Híbrida com reranking contra Vetorial | +22,5 p.p. (+12 a +34) | 19 | 1 |
 | Híbrida com reranking contra Híbrida sem reranking | +10,0 p.p. (+3 a +17) | 9 | 1 |
+| Híbrida sem reranking contra Textual (BM25) | +3,8 p.p. (-6 a +13) | 9 | 6 |
 | Vetorial contra Textual (BM25) | -8,8 p.p. (-24 a +5) | 10 | 17 |
 
 Recall@5 por tipo de pergunta:
