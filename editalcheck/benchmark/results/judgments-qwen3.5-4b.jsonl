@@ -34,14 +34,14 @@
 {"id": "e04#33", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
 {"id": "e04#34", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
 {"id": "e04#35", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
-{"id": "e04#36", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
-{"id": "e04#37", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e04#36", "verdict": "erro", "reason": "citação não sustenta", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e04#37", "verdict": "erro", "reason": "citação não sustenta", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
 {"id": "e04#38", "verdict": "erro", "reason": "título distorce a cláusula", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
 {"id": "e04#39", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
 {"id": "e04#40", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
 {"id": "e04#41", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
 {"id": "e04#42", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
-{"id": "e13#0", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e13#0", "verdict": "erro", "reason": "citação não sustenta", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
 {"id": "e13#1", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
 {"id": "e13#2", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
 {"id": "e13#3", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
@@ -89,3 +89,66 @@
 {"id": "e13#45", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
 {"id": "e13#46", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
 {"id": "e13#47", "verdict": "erro", "reason": "não é exigência ao licitante", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#0", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#1", "verdict": "erro", "reason": "citação não sustenta", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#2", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#3", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#4", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#5", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#6", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#7", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#8", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#9", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#10", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#11", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#12", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#13", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#14", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#15", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#16", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#17", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#18", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#19", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#20", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#21", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#22", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#23", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#24", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#25", "verdict": "erro", "reason": "não é exigência ao licitante", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#26", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#27", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e16#28", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#0", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#1", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#2", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#3", "verdict": "erro", "reason": "citação não sustenta", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#4", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#5", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#6", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#7", "verdict": "erro", "reason": "citação não sustenta", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#8", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#9", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#10", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#11", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#12", "verdict": "erro", "reason": "inverteu o sentido", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#13", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#14", "verdict": "erro", "reason": "não é exigência ao licitante", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#15", "verdict": "erro", "reason": "citação não sustenta", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#16", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#17", "verdict": "erro", "reason": "não é exigência ao licitante", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#18", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#19", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#20", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#21", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#22", "verdict": "erro", "reason": "não é exigência ao licitante", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#23", "verdict": "erro", "reason": "não é exigência ao licitante", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#24", "verdict": "erro", "reason": "não é exigência ao licitante", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#25", "verdict": "erro", "reason": "não é exigência ao licitante", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#26", "verdict": "erro", "reason": "não é exigência ao licitante", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#27", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#28", "verdict": "erro", "reason": "não é exigência ao licitante", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#29", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#30", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#31", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#32", "verdict": "erro", "reason": "citação não sustenta", "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}
+{"id": "e17#33", "verdict": "ok", "reason": null, "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"}

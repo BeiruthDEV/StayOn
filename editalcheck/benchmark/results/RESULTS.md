@@ -48,10 +48,10 @@ Recall@5 por tipo de pergunta:
 
 ## Exigências extraídas com qwen3.5-4b
 
-- Precisão: 85,7% (81% a 90%), sobre 91 itens de 4 editais
+- Precisão: 79,9% (69% a 90%), sobre 154 itens de 4 editais
 - Julgamento feito por: IA, o mesmo agente que escreveu o código, sem conferência humana
 - Tempo por edital (mediana): 9 min
-- Erros: não é exigência ao licitante (7), citação não sustenta (3), título distorce a cláusula (2), condição omitida (1)
+- Erros: não é exigência ao licitante (16), citação não sustenta (11), título distorce a cláusula (2), condição omitida (1), inverteu o sentido (1)
 
 ## Injeção de instruções com qwen3.5-4b
 

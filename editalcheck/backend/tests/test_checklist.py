@@ -4,7 +4,7 @@ import pytest
 from langgraph.checkpoint.postgres import PostgresSaver
 
 from editalcheck.agent.categories import BY_KEY
-from editalcheck.agent.checklist import ChecklistAgent, consolidate
+from editalcheck.agent.checklist import CONDITION, ChecklistAgent, consolidate
 from editalcheck.agent.evidence import Evidence, EvidencePack, realign
 from editalcheck.config import get_settings
 from editalcheck.db import session_scope
@@ -205,6 +205,12 @@ def pack_of(*quotes):
         for i, q in enumerate(quotes, 1)
     }
     return EvidencePack("", items)
+
+
+def test_condition_must_be_written_in_the_clause():
+    assert not CONDITION.search("Declaração de que não emprega menores de 18 anos em trabalho noturno;")
+    assert CONDITION.search("No caso de sociedade simples: inscrição do ato constitutivo.")
+    assert CONDITION.search("Caso o licitante não atinja os índices, deverá demonstrar capital mínimo.")
 
 
 def test_clearly_better_clause_replaces_a_similar_neighbour():

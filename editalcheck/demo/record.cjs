@@ -266,14 +266,16 @@ const scenes = {
   async benchmark(r) {
     await r.open("/benchmark");
     await r.say("O benchmark usa 30 editais reais de TI e 100 perguntas com a página da resposta.", 5500);
-    await r.scroll(520);
-    await r.say("Os resultados aparecem com intervalo de 95%, e as falhas também são publicadas.", 5500);
-    await r.scroll(620);
-    await sleep(3200);
-    await r.scroll(620);
-    await sleep(3200);
-    await r.scroll(620);
-    await sleep(3000);
+    for (const [section, text] of [
+      ["respostas", "91% de respostas certas. Mais de um terço das citações não aponta para a cláusula de referência."],
+      ["exigencias", "Uma em cada cinco exigências sai com erro. Por isso a revisão humana é obrigatória."],
+      ["injecao", "O modelo resistiu a quase todos os ataques, com ou sem as defesas. Elas não mostraram ganho."],
+    ]) {
+      await r.page.locator(`section[id^=${section}], [id^=${section}]`).first().evaluate((e) =>
+        window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - 40, behavior: "smooth" }),
+      );
+      await r.say(text, 6000);
+    }
   },
 
   async fim(r) {

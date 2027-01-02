@@ -69,6 +69,12 @@ CHUNKS_PER_CATEGORY = 5
 FAITHFUL_TITLE = 0.7
 # O modelo às vezes escapa para outro alfabeto no meio da frase.
 FOREIGN = re.compile(r"[^\W\d_\u0000-\u024f]")
+# O modelo marca como condicional muita exigência que vale para todos. Sem condição escrita no trecho, não é.
+CONDITION = re.compile(
+    r"\b(?:se|caso|casos|quando|quem|salvo|exceto|desde que|em se tratando|enquadrad\w+|aplicável"
+    r"|microempresas?|microempreendedor\w*|cooperativas?|estrangeir\w+|cons[óo]rcio)\b",
+    re.I,
+)
 
 
 class ChecklistState(TypedDict, total=False):
@@ -175,7 +181,7 @@ class ChecklistAgent:
                     {
                         "category": category.key,
                         "title": title,
-                        "mandatory": item["obrigatorio"],
+                        "mandatory": item["obrigatorio"] or not any(CONDITION.search(e.quote) for e in cited),
                         "citations": [e.citation() for e in cited],
                         "flags": flags,
                     }

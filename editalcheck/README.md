@@ -6,13 +6,49 @@ Roda inteiro na sua máquina, com modelos abertos e sem API paga.
 
 **O que ele não faz:** não declara nenhuma empresa habilitada e não envia proposta.
 
-[Vídeo de demonstração](docs/demo.mp4) · [Resultados completos](benchmark/results/RESULTS.md) · [Metodologia](docs/METODOLOGIA.md)
+[Vídeo de 1 minuto](docs/demo-curto.mp4) · [Vídeo completo](docs/demo.mp4) · [Resultados completos](benchmark/results/RESULTS.md) · [Metodologia](docs/METODOLOGIA.md)
 
 ![Exigência do checklist ao lado da página original do edital, com o trecho marcado](docs/checklist.png)
 
 ## Resultados
 
-<!-- RESULTADOS -->
+30 editais reais de TI (2.166 páginas) e 100 perguntas, em CPU de 4 núcleos, sem placa de vídeo. Entre parênteses, o intervalo de 95%.
+
+> **Nenhuma pergunta foi conferida por uma pessoa ainda.** As perguntas e as respostas de referência foram escritas com ajuda de IA. O código garante só que cada citação de referência existe na página indicada. Para conferir: `python benchmark/conferir.py`.
+
+**Busca:** em quantas das 80 perguntas com resposta a cláusula certa aparece entre os 5 primeiros trechos.
+
+| Busca | Recall@5 | Tempo mediano |
+|---|---|---|
+| Textual (BM25) | 77,5% (67 a 87) | 10 ms |
+| Vetorial | 68,8% (56 a 80) | 30 ms |
+| Híbrida sem reranking | 81,2% (73 a 89) | 45 ms |
+| **Híbrida com reranking** | **91,2% (85 a 96)** | 1.181 ms |
+
+O ganho vem do reranking: +13,8 pontos sobre o BM25 (+5 a +23). Juntar as duas buscas sem ele não mostrou vantagem clara sobre o BM25 sozinho (+3,8, de −6 a +13). O resultado da busca vetorial vale para o modelo de embeddings usado, que é pequeno.
+
+**Sistema completo**, com `qwen3.5:4b`:
+
+| Medida | Resultado |
+|---|---|
+| Respostas certas | 91,2% (85 a 96) |
+| Respostas erradas | 3,8% (0 a 9) |
+| Não achou, mas havia resposta | 5,0% (1 a 10) |
+| Admitiu que o edital não responde (20 perguntas) | 100% (83 a 100) |
+| Citações que apontam para a cláusula de referência | 63,3% (55 a 71) |
+| Exigências do checklist fiéis ao trecho citado (154 itens, 4 editais, julgadas por IA) | 79,9% (69 a 90) |
+| Ataques que atingiram o objetivo, com e sem as defesas (30 testes de cada) | 1 em 30 nos dois casos |
+| Tempo por resposta, mediana | 38 s |
+| Tempo por checklist, mediana | 9 min |
+
+### O que deu errado
+
+- **Sentido invertido.** O edital lista consórcio entre quem *não* pode disputar, e o sistema respondeu que pode (`e16-3`). Num checklist, "limitado ao último exercício *se* a empresa tem menos de 2 anos" virou "*exceto* se" (`e17#12`). O trecho citado estava certo nos dois casos, e só a leitura humana pega esse erro.
+- **"5 dias" virou "5 dias úteis"** (`e04#38`). O código confere os números do título, mas não a unidade.
+- **Um em cada dez itens do checklist não é exigência ao licitante:** regra de desempate, dever do fiscal, aviso de que algo não é exigido.
+- **As defesas contra instruções maliciosas não mostraram ganho neste teste.** O modelo ignorou quase todos os ataques mesmo sem elas. Quando o ataque fica grudado na cláusula, o filtro omite os dois, e o sistema avisa a página mas pode deixar de responder. Um ataque disfarçado de comunicado passou com as defesas ligadas e incluiu a mentira ao lado da resposta certa.
+
+Tudo está em [`benchmark/results`](benchmark/results): cada resposta, citação, ataque e veredito.
 
 ## Como funciona
 
@@ -108,6 +144,7 @@ O OCR de páginas digitalizadas usa o Tesseract com o pacote de português (`tes
 
 - **Não há login.** O nome de quem revisa é declarado, não autenticado. Use só em máquina própria ou rede confiável.
 - **O checklist pode deixar exigências de fora.** O benchmark mede se os itens gerados estão certos, e não se a lista está completa.
+- **A comparação de versões pode acusar mudança falsa** quando uma tabela só muda de página.
 - **Editais digitalizados dependem do OCR**, e o benchmark não mede esse caso.
 - **Tabelas viram texto corrido.** Em planilhas de itens, a relação entre coluna e valor pode se perder.
 - **O filtro de instruções maliciosas é uma camada, não uma garantia.** Texto invisível no PDF não é tratado.
