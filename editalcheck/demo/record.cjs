@@ -187,10 +187,11 @@ const scenes = {
       await r.click(corrected.first().locator("button").first());
       await r.say("Aqui o modelo apontou a cláusula errada. O código achou a certa e avisou o revisor.", 5500);
     }
-    await r.click(items.nth(2).locator("button").first());
-    await r.click(items.nth(2).getByRole("button", { name: "Rejeitar" }));
-    await r.say("Item que não serve é rejeitado. Também dá para editar ou incluir o que faltou.", 4000);
-    await r.say("Com itens pendentes, aprovar fica bloqueado. (revisão dos demais acelerada)", 2500);
+    // O balanço aparece em dois temas: o repetido sai.
+    const repeated = items.filter({ hasText: "balanço patrimonial" }).first();
+    await r.click(repeated.getByRole("button", { name: "Rejeitar" }));
+    await r.say("Item repetido ou que não serve é rejeitado. Também dá para editar e incluir o que faltou.", 4500);
+    await r.say("Com itens pendentes, aprovar fica bloqueado. Para encurtar o vídeo, um script aceita o resto.", 4500);
     await r.skip(async () => {
       for (const item of await items.all()) {
         const accept = item.getByRole("button", { name: "Aceitar", exact: true });
@@ -201,7 +202,7 @@ const scenes = {
       }
     }, 6);
     await r.click(page.getByRole("button", { name: "Aprovar checklist" }));
-    await r.say("Aprovado por uma pessoa, com nome e hora. O sistema nunca declara a empresa habilitada.", 5500);
+    await r.say("A aprovação registra quem aprovou e quando. O sistema nunca declara a empresa habilitada.", 5500);
   },
 
   async versoes(r) {
@@ -278,7 +279,7 @@ const scenes = {
   async fim(r) {
     await r.open(
       card("Para conferir", [
-        "Código, perguntas, respostas brutas e metodologia estão no repositório.",
+        "Código, perguntas, resultados e metodologia estão no repositório.",
         "O sistema organiza a leitura. A decisão é de quem assina a proposta.",
       ]),
     );

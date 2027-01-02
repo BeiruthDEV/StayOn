@@ -5,6 +5,7 @@ from langgraph.checkpoint.postgres import PostgresSaver
 
 from editalcheck.agent.categories import BY_KEY
 from editalcheck.agent.checklist import ChecklistAgent, consolidate
+from editalcheck.agent.evidence import Evidence, EvidencePack, realign
 from editalcheck.config import get_settings
 from editalcheck.db import session_scope
 from editalcheck.llm import LlmError, Ollama
@@ -196,6 +197,34 @@ def test_repeated_requirement_is_merged_with_both_citations():
     (merged,) = consolidate([draft(2), draft(9, "Atestado de Capacidade Técnica")])
     assert [c["page"] for c in merged["citations"]] == [2, 9] and merged["mandatory"]
     assert len(consolidate([draft(2), draft(2, "Certidão de falência")])) == 2
+
+
+def pack_of(*quotes):
+    items = {
+        i: Evidence(i, uuid.uuid4(), "Edital", True, 1, i * 100, i * 100 + 50, q, 1)
+        for i, q in enumerate(quotes, 1)
+    }
+    return EvidencePack("", items)
+
+
+def test_clearly_better_clause_replaces_a_similar_neighbour():
+    pack = pack_of(
+        "4.3. Será admitido o somatório de atestados para os quantitativos mínimos.",
+        "4.4. Na participação em consórcio, será admitido o somatório dos quantitativos.",
+    )
+    title = "Somatório de quantitativos permitido para consórcios"
+    assert realign(title, [pack.items[1]], pack) == [pack.items[2]]
+
+
+def test_second_citation_stays_only_if_it_says_the_requirement():
+    pack = pack_of(
+        "6.12. Apresentar catálogo do fabricante das câmeras.",
+        "7.1.2. Apresentar catálogo ou folder do fabricante das câmeras.",
+        "7.1.3. Apresentar certidão negativa.",
+    )
+    title, one, two, other = "Apresentar catálogo do fabricante das câmeras", *pack.items.values()
+    assert realign(title, [one, two], pack) == [one, two]
+    assert realign(title, [one, other], pack) == [one]
 
 
 def test_unknown_requirement(db):

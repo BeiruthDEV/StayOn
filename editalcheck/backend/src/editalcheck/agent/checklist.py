@@ -166,7 +166,7 @@ class ChecklistAgent:
                 if not cited:
                     trace["unsupported"].append(title)
                     continue
-                flags = [] if cited == pointed else ["citacao_corrigida"]
+                flags = [] if all(e in pointed for e in cited) else ["citacao_corrigida"]
                 faithful = coverage(title, " ".join(e.quote for e in cited)) >= FAITHFUL_TITLE
                 if (flags and not faithful) or FOREIGN.search(title):
                     title = literal_title(cited[0].quote)

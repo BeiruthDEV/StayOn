@@ -116,9 +116,40 @@ def repair_support(answer: str, question: str, cited: list[Evidence], pack: Evid
     return cited
 
 
+LINKING = set(
+    [
+        "para",
+        "pelo",
+        "pela",
+        "pelos",
+        "pelas",
+        "como",
+        "deve",
+        "deverá",
+        "deverão",
+        "será",
+        "serão",
+        "quando",
+        "sobre",
+        "entre",
+        "este",
+        "esta",
+        "esse",
+        "essa",
+        "seus",
+        "suas",
+        "cada",
+        "caso",
+        "mais",
+        "pode",
+        "podem",
+    ]
+)
+
+
 def words_in(text: str) -> set[str]:
     """Começo das palavras com mais de 3 letras, para "comunicar" e "comunicação" contarem como a mesma."""
-    return {w[:6] for w in re.findall(r"[a-zà-ÿ]{4,}", text.lower())}
+    return {w[:6] for w in re.findall(r"[a-zà-ÿ]{4,}", text.lower()) if w not in LINKING}
 
 
 def coverage(title: str, quote: str) -> float:
@@ -130,15 +161,28 @@ def supports(title: str, cited: list[Evidence]) -> bool:
     return not missing_numbers(title, "", cited) and coverage(title, " ".join(e.quote for e in cited)) >= 0.34
 
 
+# Quanto outro trecho precisa cobrir a mais do título para tomar o lugar do que o modelo apontou.
+CLEARLY_BETTER = 0.2
+
+
 def realign(title: str, cited: list[Evidence], pack: EvidencePack) -> list[Evidence]:
     """Em listas longas o modelo erra a contagem e aponta o trecho vizinho. Procura, entre os que ele leu,
     o que sustenta a exigência. Devolve vazio se nenhum sustentar: sem trecho, não há exigência."""
-    if supports(title, cited):
-        return cited
     near = cited[0].number if cited else 0
     options = [e for e in pack.items.values() if not e.suspicious and supports(title, [e])]
     options.sort(key=lambda e: (-round(coverage(title, e.quote), 1), abs(e.number - near)))
-    return options[:1]
+    if not cited or not supports(title, cited):
+        return options[:1]
+    current = coverage(title, " ".join(e.quote for e in cited))
+    if options and coverage(title, options[0].quote) >= current + CLEARLY_BETTER:
+        return options[:1]
+    # Segunda citação que não diz a exigência nem acrescenta nada só distrai quem revisa.
+    for e in cited:
+        rest = [x for x in cited if x is not e]
+        adds = not supports(title, rest) or coverage(title, " ".join(x.quote for x in rest)) < current
+        if rest and not adds and coverage(title, e.quote) < current - CLEARLY_BETTER:
+            return rest
+    return cited
 
 
 def literal_title(quote: str, limit: int = 180) -> str:

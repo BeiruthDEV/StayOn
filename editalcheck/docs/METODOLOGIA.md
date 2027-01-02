@@ -44,7 +44,7 @@ Toda busca fica dentro de uma versão de um edital. O teste não mede encontrar 
 
 ## Correção de citações no checklist
 
-Em listas longas, o modelo de 4 bilhões de parâmetros erra a contagem dos trechos e aponta a cláusula vizinha. O código confere cada item: o trecho citado precisa conter todos os números do título e pelo menos um terço das palavras dele. Se não contém, procura entre os trechos que o modelo leu o que mais se aproxima. Se nenhum serve, o item sai do checklist e fica listado para o revisor.
+Em listas longas, o modelo de 4 bilhões de parâmetros erra a contagem dos trechos e aponta a cláusula vizinha. O código confere cada item: o trecho citado precisa conter todos os números do título e pelo menos um terço das palavras dele. Se não contém, ou se outro trecho lido pelo modelo cobre o título bem melhor, a citação é trocada. Se nenhum serve, o item sai do checklist e fica listado para o revisor.
 
 Essa regra foi criada observando um edital fora do conjunto de teste (27165554000103-1-000577/2026), antes de medir a extração.
 
