@@ -67,7 +67,33 @@ def test_draft_has_citations_and_reports_what_was_dropped(checklist_id):
     ]
     assert all(r.status == "pending" and r.citations[0]["page"] == 2 for r in items)
     trace = {t["category"]: t for t in checklist.trace["categories"]}
-    assert trace["qualificacao_tecnica"]["dropped"] == 1
+    assert trace["qualificacao_tecnica"]["unsupported"] == ["Registro no conselho de classe"]
+
+
+def extract_one(llm, saver, notice, title, pointed):
+    llm.reply = lambda system, user: {
+        "exigencias": [{"titulo": title, "evidencias": [llm.segment(user, pointed)], "obrigatorio": True}]
+    }
+    agent = ChecklistAgent(saver, categories=[BY_KEY["qualificacao_tecnica"]])
+    return load(agent.generate(notice.versions[0].id))
+
+
+def test_citation_pointing_to_the_neighbour_clause_is_corrected(db, notice, llm, saver):
+    title = "Atestado de no mínimo 50% do quantitativo licitado"
+    _, (item,) = extract_one(llm, saver, notice, title, "3.3.")
+    assert item.title == title and item.flags == ["citacao_corrigida"]
+    assert "50% (cinquenta por cento)" in item.citations[0]["quote"]
+
+
+def test_title_in_another_alphabet_becomes_the_literal_clause(db, notice, llm, saver):
+    _, (item,) = extract_one(llm, saver, notice, "Atestado de no mínimo 50% do quantitativo 合同", "3.4.")
+    assert item.flags == ["titulo_literal"]
+    assert item.title in item.citations[0]["quote"] and not item.title.startswith("3.4")
+
+
+def test_requirement_with_a_number_no_clause_has_is_dropped(db, notice, llm, saver):
+    checklist, items = extract_one(llm, saver, notice, "Atestado de no mínimo 87% do quantitativo", "3.4.")
+    assert items == [] and checklist.trace["categories"][0]["dropped"] == 1
 
 
 def test_graph_waits_for_a_person_and_survives_a_restart(checklist_id):

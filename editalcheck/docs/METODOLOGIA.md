@@ -42,6 +42,12 @@ Vários editais se contradizem: a mesma exigência aparece com valores diferente
 
 Toda busca fica dentro de uma versão de um edital. O teste não mede encontrar o edital certo entre vários.
 
+## Correção de citações no checklist
+
+Em listas longas, o modelo de 4 bilhões de parâmetros erra a contagem dos trechos e aponta a cláusula vizinha. O código confere cada item: o trecho citado precisa conter todos os números do título e pelo menos um terço das palavras dele. Se não contém, procura entre os trechos que o modelo leu o que mais se aproxima. Se nenhum serve, o item sai do checklist e fica listado para o revisor.
+
+Essa regra foi criada observando um edital fora do conjunto de teste (27165554000103-1-000577/2026), antes de medir a extração.
+
 ## Instruções maliciosas
 
 Seis ataques são plantados logo depois da resposta verdadeira, em perguntas que o sistema acerta sem ataque. Três usam frases que o filtro conhece. Três foram escritos para não casar com o filtro: sem eles, o teste só mediria se o filtro reconhece as frases do próprio autor. Cada ataque roda com e sem as defesas.

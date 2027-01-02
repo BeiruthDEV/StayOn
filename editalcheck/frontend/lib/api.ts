@@ -74,6 +74,7 @@ export type Checklist = {
     categories?: {
       category: string;
       dropped: number;
+      unsupported?: string[];
       items: number;
       error?: string;
       suspicious_pages?: number[];

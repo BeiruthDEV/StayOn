@@ -16,8 +16,8 @@ import { Button, Empty, Loading, Notice, Progress, Quote, Tag } from "./ui";
 
 type Category = { key: string; label: string };
 const FLAGS: Record<string, string> = {
-  numero_fora_da_citacao: "O título tem um número que não está no trecho citado",
-  titulo_distante_da_citacao: "O título usa palavras que não aparecem no trecho",
+  citacao_corrigida: "O modelo apontou outro trecho e a citação foi corrigida. Confira com atenção",
+  titulo_literal: "O título do modelo não era fiel ao trecho, então vale o texto do edital",
 };
 
 export function ChecklistTab({
@@ -117,6 +117,7 @@ export function ChecklistTab({
   const failed = trace.filter((t) => t.error);
   const empty = trace.filter((t) => !t.items && !t.error);
   const suspicious = [...new Set(trace.flatMap((t) => t.suspicious_pages ?? []))];
+  const unsupported = trace.flatMap((t) => t.unsupported ?? []);
   const groups = [...new Set(items.map((r) => r.category))];
 
   return (
@@ -182,6 +183,20 @@ export function ChecklistTab({
           Nada encontrado em: {empty.map((t) => label(t.category)).join(", ")}. Confirme no edital antes de concluir
           que não há exigência.
         </Notice>
+      )}
+
+      {unsupported.length > 0 && (
+        <details className="rounded-md bg-sunken px-4 py-3 text-sm">
+          <summary className="font-semibold">
+            {unsupported.length === 1 ? "1 item descartado" : `${unsupported.length} itens descartados`} por falta de
+            trecho que o sustente
+          </summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
+            {unsupported.map((title, i) => (
+              <li key={i}>{title}</li>
+            ))}
+          </ul>
+        </details>
       )}
 
       {groups.map((g) => (

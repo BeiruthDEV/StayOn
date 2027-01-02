@@ -114,3 +114,35 @@ def repair_support(answer: str, question: str, cited: list[Evidence], pack: Evid
         if source and source not in cited:
             cited = [*cited, source]
     return cited
+
+
+def words_in(text: str) -> set[str]:
+    """Começo das palavras com mais de 3 letras, para "comunicar" e "comunicação" contarem como a mesma."""
+    return {w[:6] for w in re.findall(r"[a-zà-ÿ]{4,}", text.lower())}
+
+
+def coverage(title: str, quote: str) -> float:
+    words = words_in(title)
+    return len(words & words_in(quote)) / len(words) if words else 1.0
+
+
+def supports(title: str, cited: list[Evidence]) -> bool:
+    return not missing_numbers(title, "", cited) and coverage(title, " ".join(e.quote for e in cited)) >= 0.34
+
+
+def realign(title: str, cited: list[Evidence], pack: EvidencePack) -> list[Evidence]:
+    """Em listas longas o modelo erra a contagem e aponta o trecho vizinho. Procura, entre os que ele leu,
+    o que sustenta a exigência. Devolve vazio se nenhum sustentar: sem trecho, não há exigência."""
+    if supports(title, cited):
+        return cited
+    near = cited[0].number if cited else 0
+    options = [e for e in pack.items.values() if not e.suspicious and supports(title, [e])]
+    options.sort(key=lambda e: (-round(coverage(title, e.quote), 1), abs(e.number - near)))
+    return options[:1]
+
+
+def literal_title(quote: str, limit: int = 180) -> str:
+    text = re.sub(
+        r"^(?:\d{1,2}(?:\.\d{1,3})*[.)\-–]?|[a-z]{1,2}[.)]|[IVXL]{1,5}\s?[-–.)])\s*(?=\D)", "", quote
+    ).rstrip(".;: ")
+    return text if len(text) <= limit else text[: text.rfind(" ", 0, limit)].rstrip(",;: ") + "…"

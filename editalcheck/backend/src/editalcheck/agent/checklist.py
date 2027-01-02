@@ -25,7 +25,7 @@ from ..models import Checklist, Requirement
 from ..retrieval.search import Hit, Searcher, Strategy
 from ..review.service import approve
 from .categories import BY_KEY, CATEGORIES, Category
-from .evidence import build_pack, missing_numbers
+from .evidence import build_pack, coverage, literal_title, realign
 
 Progress = Callable[[float, str], None]
 
@@ -49,7 +49,7 @@ SCHEMA = {
             "items": {
                 "type": "object",
                 "properties": {
-                    "titulo": {"type": "string", "maxLength": 140},
+                    "titulo": {"type": "string", "maxLength": 200},
                     "evidencias": {
                         "type": "array",
                         "items": {"type": "integer"},
@@ -65,6 +65,10 @@ SCHEMA = {
     "required": ["exigencias"],
 }
 CHUNKS_PER_CATEGORY = 5
+# Se a citação precisou de correção e o título ainda diz coisas que não estão nela, vale o texto do edital.
+FAITHFUL_TITLE = 0.7
+# O modelo às vezes escapa para outro alfabeto no meio da frase.
+FOREIGN = re.compile(r"[^\W\d_\u0000-\u024f]")
 
 
 class ChecklistState(TypedDict, total=False):
@@ -134,7 +138,7 @@ class ChecklistAgent:
         self._progress(self._done / len(self._categories), f"Extraindo: {category.label}")
         started = time.perf_counter()
         drafts: list[dict] = []
-        trace: dict = {"category": category.key, "dropped": 0}
+        trace: dict = {"category": category.key, "unsupported": []}
         with session_scope() as session:
             searcher = Searcher(session, self._llm)
             hits = _best_hits(
@@ -156,16 +160,17 @@ class ChecklistAgent:
                 # Uma categoria com falha não derruba as outras, mas a falha precisa chegar ao revisor.
                 items, trace["error"] = [], str(e)
             for item in items:
-                cited = pack.resolve(item["evidencias"], limit=2)
                 title = re.sub(r"\s+", " ", item["titulo"]).strip().rstrip(".;")
-                if not cited or not title:
-                    trace["dropped"] += 1
+                pointed = pack.resolve(item["evidencias"], limit=2)
+                cited = realign(title, pointed, pack) if title else []
+                if not cited:
+                    trace["unsupported"].append(title)
                     continue
-                flags = []
-                if missing_numbers(title, "", cited):
-                    flags.append("numero_fora_da_citacao")
-                if not _shares_words(title, " ".join(e.quote for e in cited)):
-                    flags.append("titulo_distante_da_citacao")
+                flags = [] if cited == pointed else ["citacao_corrigida"]
+                faithful = coverage(title, " ".join(e.quote for e in cited)) >= FAITHFUL_TITLE
+                if (flags and not faithful) or FOREIGN.search(title):
+                    title = literal_title(cited[0].quote)
+                    flags.append("titulo_literal")
                 drafts.append(
                     {
                         "category": category.key,
@@ -178,6 +183,7 @@ class ChecklistAgent:
         trace |= {
             "chunks": len(hits),
             "items": len(drafts),
+            "dropped": len(trace["unsupported"]),
             "suspicious_pages": sorted({e.page for e in pack.suspicious}),
             "seconds": round(time.perf_counter() - started, 1),
         }
@@ -218,15 +224,6 @@ def _best_hits(results: list[list[Hit]]) -> list[Hit]:
             if rank < len(hits) and len(picked) < CHUNKS_PER_CATEGORY + 1:
                 picked.setdefault(hits[rank].chunk_id, hits[rank])
     return sorted(picked.values(), key=lambda h: h.chunk_id)
-
-
-def _words(text: str) -> set[str]:
-    return {w[:6] for w in re.findall(r"[a-zà-ÿ]{4,}", text.lower())}
-
-
-def _shares_words(title: str, quote: str) -> bool:
-    words = _words(title)
-    return not words or len(words & _words(quote)) / len(words) >= 0.34
 
 
 def consolidate(drafts: list[dict]) -> list[dict]:
