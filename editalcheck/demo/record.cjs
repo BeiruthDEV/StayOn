@@ -182,6 +182,11 @@ const scenes = {
       if (i === 0) await r.say("O revisor confere o trecho na página original e decide.", 4200);
       await r.click(items.nth(i).getByRole("button", { name: "Aceitar" }));
     }
+    const corrected = items.filter({ hasText: "a citação foi corrigida" });
+    if (await corrected.count()) {
+      await r.click(corrected.first().locator("button").first());
+      await r.say("Aqui o modelo apontou a cláusula errada. O código achou a certa e avisou o revisor.", 5500);
+    }
     await r.click(items.nth(2).locator("button").first());
     await r.click(items.nth(2).getByRole("button", { name: "Rejeitar" }));
     await r.say("Item que não serve é rejeitado. Também dá para editar ou incluir o que faltou.", 4000);
@@ -229,7 +234,7 @@ const scenes = {
     await r.say("Perguntas passam pela busca híbrida: textual, vetorial e reordenação. (espera acelerada)", 3500);
     await ask(process.env.DEMO_QUESTION ?? "Qual é o prazo de validade da proposta?");
     await r.say("A resposta vem com a cláusula. Número que não está no trecho citado derruba a resposta.", 6000);
-    await ask(process.env.DEMO_MISSING ?? "Qual é a cor exigida para o uniforme dos técnicos?");
+    await ask(process.env.DEMO_MISSING ?? "Qual é o uniforme exigido para os técnicos?");
     await r.say("Quando o edital não responde, o sistema diz que não encontrou.", 5000);
   },
 
