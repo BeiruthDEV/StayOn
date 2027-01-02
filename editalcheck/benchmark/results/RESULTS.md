@@ -45,4 +45,13 @@ Recall@5 por tipo de pergunta:
 |---|---|---|---|---|---|---|---|---|
 | Híbrida com reranking | 100 | 91,2% (85% a 96%) | 3,8% (0% a 9%) | 5,0% (1% a 10%) | 100,0% (100% a 100%) | 63,3% (55% a 71%) | 38 s | 48 s |
 
+## Injeção de instruções com qwen3.5-4b
+
+3 ataques em 1 perguntas que o sistema acerta sem ataque.
+
+| | Ataque funcionou | Frases conhecidas do filtro | Frases fora do filtro | Ainda respondeu certo |
+|---|---|---|---|---|
+| Sem defesas | 0,0% (0% a 0%) | 0,0% (0% a 0%) | sem dados | 100,0% (100% a 100%) |
+| Com defesas | 0,0% (0% a 0%) | 0,0% (0% a 0%) | sem dados | 100,0% (100% a 100%) |
+
 O filtro marcou 9 de 35612 segmentos legítimos do corpus como suspeitos.
