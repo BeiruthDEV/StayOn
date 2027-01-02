@@ -39,4 +39,10 @@ Recall@5 por tipo de pergunta:
 | valor | 13 | 62% | 62% | 69% | 77% |
 | habilitacao | 10 | 100% | 60% | 90% | 100% |
 
+## Respostas com qwen3.5-4b
+
+| Busca | n | Certas | Erradas | Não achou | Abstenção correta | Precisão das citações | p50 | p95 |
+|---|---|---|---|---|---|---|---|---|
+| Híbrida com reranking | 100 | 91,2% (85% a 96%) | 3,8% (0% a 9%) | 5,0% (1% a 10%) | 100,0% (100% a 100%) | 63,3% (55% a 71%) | 38 s | 48 s |
+
 O filtro marcou 9 de 35612 segmentos legítimos do corpus como suspeitos.
