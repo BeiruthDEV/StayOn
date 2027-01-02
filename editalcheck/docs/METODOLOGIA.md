@@ -10,7 +10,7 @@ Este documento explica o que cada número mede, como repetir o teste e o que ele
 
 **Quem escreveu.** As perguntas foram redigidas com ajuda de IA, lendo o texto dos editais. Parte usa as palavras do edital e parte usa palavras diferentes, de propósito: só com a redação original, a busca textual sairia favorecida.
 
-**O que está conferido.** O comando `validar` garante por código que toda citação existe na página indicada e que a resposta de referência passa no próprio critério. Isso não substitui leitura humana. O comando `conferir` mostra cada pergunta ao lado do trecho e grava o veredito de uma pessoa em `human_review.jsonl`. O relatório sempre informa quantas já foram confirmadas.
+**O que está conferido.** O comando `validar` garante por código que toda citação existe na página indicada e que a resposta de referência passa no próprio critério. Isso não substitui leitura humana. A página aberta por `python benchmark/conferir.py` mostra cada pergunta ao lado do edital, com o trecho marcado e busca no texto inteiro, e grava o veredito de uma pessoa em `human_review.jsonl`. O relatório sempre informa quantas já foram confirmadas.
 
 Para as 20 perguntas sem resposta, procurei os termos do assunto e seus sinônimos no texto inteiro de cada edital. Numa delas, a busca mostrou que a resposta existia na minuta do contrato, e a pergunta foi trocada.
 
@@ -59,22 +59,20 @@ Ficam de fora texto invisível no PDF, ataque espalhado por várias páginas e a
 
 ## Como repetir
 
-```bash
-docker compose up -d db ollama models
-python -m venv backend/.venv && backend/.venv/bin/pip install -e "backend[dev]"
-(cd backend && .venv/bin/editalcheck baixar-reranker)
+Com Docker, em qualquer sistema. Suba o projeto uma vez com `docker compose up --build`, para baixar os modelos, e em outro terminal:
 
-alias bench="PYTHONPATH=. backend/.venv/bin/python -m benchmark.bench"
-bench validar            # confere o conjunto
-bench conferir <nome>    # conferência humana, pergunta a pergunta
-bench indexar            # carrega os textos congelados num banco separado
-bench busca              # recall e latência das buscas, sem LLM
-bench respostas          # respostas completas
-bench injecao            # ataques, com e sem defesas
-bench checklist e02 e08  # exigências, para julgar depois
-bench falsos-positivos
-bench ambiente
-bench relatorio          # gera results/summary.json e results/RESULTS.md
+```bash
+docker compose run --rm bench validar            # confere o conjunto
+docker compose run --rm bench indexar            # carrega os textos congelados num banco separado
+docker compose run --rm bench busca              # recall e latência das buscas, sem LLM
+docker compose run --rm bench respostas          # respostas completas
+docker compose run --rm bench injecao            # ataques, com e sem defesas
+docker compose run --rm bench checklist e04 e13  # exigências, para julgar depois
+docker compose run --rm bench falsos-positivos
+docker compose run --rm bench ambiente
+docker compose run --rm bench relatorio          # gera results/summary.json e results/RESULTS.md
 ```
 
-As etapas com LLM gravam linha a linha e continuam de onde pararam. Para testar outro modelo, defina `EDITALCHECK_LLM_MODEL`: cada modelo tem seu próprio arquivo de resultados.
+A conferência humana só precisa do Python: `python benchmark/conferir.py`.
+
+As etapas com LLM gravam linha a linha e continuam de onde pararam. Cada modelo tem seu próprio arquivo de resultados, e o modelo é escolhido por `LLM_MODEL` no `.env`. Para medir o mesmo modelo em outra máquina, apague antes os arquivos dele em `benchmark/results`, senão as latências das duas se misturam.

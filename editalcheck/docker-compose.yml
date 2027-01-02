@@ -7,7 +7,7 @@ services:
       POSTGRES_USER: editalcheck
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-editalcheck}
       POSTGRES_DB: editalcheck
-    ports: ["127.0.0.1:5433:5432"]
+    ports: ["127.0.0.1:${DB_PORT:-5433}:5432"]
     volumes: [db:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U editalcheck"]
@@ -16,7 +16,7 @@ services:
 
   ollama:
     image: ollama/ollama:0.40.26
-    ports: ["127.0.0.1:11434:11434"]
+    ports: ["127.0.0.1:${OLLAMA_PORT:-11434}:11434"]
     volumes: [ollama:/root/.ollama]
     environment:
       OLLAMA_KEEP_ALIVE: 30m
@@ -36,7 +36,7 @@ services:
 
   api:
     build: ./backend
-    environment:
+    environment: &settings
       EDITALCHECK_DATABASE_URL: postgresql+psycopg://editalcheck:${POSTGRES_PASSWORD:-editalcheck}@db:5432/editalcheck
       EDITALCHECK_OLLAMA_URL: http://ollama:11434
       EDITALCHECK_LLM_MODEL: ${LLM_MODEL:-qwen3.5:4b}
@@ -44,10 +44,24 @@ services:
       EDITALCHECK_STORAGE_DIR: /data/storage
       EDITALCHECK_RERANKER_DIR: /data/models/mmarco-mMiniLMv2-L12-H384-v1
       EDITALCHECK_BENCHMARK_DIR: /benchmark/results
-    ports: ["127.0.0.1:8000:8000"]
+    ports: ["127.0.0.1:${API_PORT:-8000}:8000"]
     volumes:
       - data:/data
       - ./benchmark:/benchmark:ro
+    depends_on:
+      db: { condition: service_healthy }
+      ollama: { condition: service_healthy }
+
+  # Só sobe quando chamado: docker compose run --rm bench busca
+  bench:
+    build: ./backend
+    profiles: [bench]
+    entrypoint: ["python", "-m", "benchmark.bench"]
+    working_dir: /work
+    environment: *settings
+    volumes:
+      - data:/data
+      - ./benchmark:/work/benchmark
     depends_on:
       db: { condition: service_healthy }
       ollama: { condition: service_healthy }
@@ -57,7 +71,7 @@ services:
       context: ./frontend
       args:
         API_URL: http://api:8000
-    ports: ["127.0.0.1:3000:3000"]
+    ports: ["127.0.0.1:${WEB_PORT:-3000}:3000"]
     depends_on: [api]
 
 volumes:

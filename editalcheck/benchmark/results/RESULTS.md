@@ -5,7 +5,7 @@ Arquivo gerado por `python -m benchmark.bench relatorio`. Não edite à mão.
 - Corpus: 30 editais de TI do PNCP, 2166 páginas
 - Perguntas: 100 (80 com resposta, 20 sem resposta)
 - Perguntas confirmadas por uma pessoa: 0 de 100
-- Máquina: Intel(R) Xeon(R) Processor @ 2.60GHz, 4 núcleos, sem GPU
+- Máquina: Intel(R) Xeon(R) Processor @ 2.60GHz, 4 núcleos, sem placa de vídeo
 - Modelos: qwen3.5:4b, granite-embedding:278m, mmarco-mMiniLMv2-L12-H384-v1 (Ollama 0.40.26)
 
 Entre parênteses, o intervalo de 95% por bootstrap que reamostra editais inteiros.

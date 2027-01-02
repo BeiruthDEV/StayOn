@@ -17,7 +17,11 @@ DEPTHS = (1, 3, 5, 10)
 
 
 def _read(path: Path) -> list[dict]:
-    return [json.loads(x) for x in path.read_text().splitlines() if x.strip()] if path.exists() else []
+    return (
+        [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+        if path.exists()
+        else []
+    )
 
 
 def _by(rows: list[dict], key: str) -> dict[str, list[dict]]:
@@ -159,8 +163,8 @@ def retrieval_table(rows: list[dict]) -> str:
 def build(results: Path, dataset: Path) -> dict:
     found = _read(results / "retrieval.jsonl")
     questions, reviews = _read(dataset / "questions.jsonl"), _read(dataset / "human_review.jsonl")
-    manifest = json.loads((dataset / "manifest.json").read_text())["notices"]
-    environment = json.loads((results / "environment.json").read_text())
+    manifest = json.loads((dataset / "manifest.json").read_text(encoding="utf-8"))["notices"]
+    environment = json.loads((results / "environment.json").read_text(encoding="utf-8"))
     summary: dict = {
         "environment": environment,
         "dataset": {
@@ -201,7 +205,7 @@ def build(results: Path, dataset: Path) -> dict:
             summary["extraction"][model] = r
     guard = results / "guard_false_positives.json"
     if guard.exists():
-        data = json.loads(guard.read_text())
+        data = json.loads(guard.read_text(encoding="utf-8"))
         summary["guard_false_positives"] = {"flagged": len(data["flagged"]), "segments": data["segments"]}
     return summary
 
@@ -216,7 +220,7 @@ def _markdown(s: dict, results: Path) -> str:
         f"- Corpus: {d['notices']} editais de TI do PNCP, {d['pages']} páginas",
         f"- Perguntas: {d['questions']} ({d['answerable']} com resposta, {d['unanswerable']} sem resposta)",
         f"- Perguntas confirmadas por uma pessoa: {d['human_confirmed']} de {d['questions']}",
-        f"- Máquina: {e['cpu']}, {e['cores']} núcleos, {'GPU ' + e['gpu'] if e['gpu'] else 'sem GPU'}",
+        f"- Máquina: {e['cpu']}, {e['cores']} núcleos, {e['gpu'] or 'sem placa de vídeo'}",
         f"- Modelos: {e['llm']}, {e['embedding']}, {e['reranker'] or 'sem reranker'} (Ollama {e['ollama']})",
         "",
         "Entre parênteses, o intervalo de 95% por bootstrap que reamostra editais inteiros.",
@@ -307,5 +311,7 @@ def write(results: Path, dataset: Path) -> None:
             return [finite(v) for v in value]
         return None if isinstance(value, float) and math.isnan(value) else value
 
-    (results / "summary.json").write_text(json.dumps(finite(summary), ensure_ascii=False, indent=1))
-    (results / "RESULTS.md").write_text(_markdown(summary, results))
+    (results / "summary.json").write_text(
+        json.dumps(finite(summary), ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+    (results / "RESULTS.md").write_text(_markdown(summary, results), encoding="utf-8")

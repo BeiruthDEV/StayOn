@@ -98,7 +98,7 @@ def varrer(inicio: datetime, fim: datetime) -> None:
         "scanned_at": f"{date.today()}",
         "notices": found,
     }
-    CANDIDATES.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n")
+    CANDIDATES.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     typer.echo(f"{len(found)} candidatos")
 
 
@@ -108,7 +108,7 @@ def montar(
     segundos: Annotated[int, typer.Option(help="Para depois deste tempo. Rodar de novo continua.")] = 100,
 ) -> None:
     """Percorre os candidatos em ordem sorteada e congela os que cumprem os critérios, até completar."""
-    notices = json.loads(CANDIDATES.read_text())["notices"]
+    notices = json.loads(CANDIDATES.read_text(encoding="utf-8"))["notices"]
     random.Random(SEED).shuffle(notices)
     manifest = _manifest()
     started = time.monotonic()
@@ -121,7 +121,7 @@ def montar(
         reason = _try(n, frozen)
         if reason:
             manifest["excluded"][n["pncp_id"]] = reason
-        MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n")
+        MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     typer.echo(
         f"{len(manifest['notices'])} congelados, excluídos: {dict(Counter(manifest['excluded'].values()))}"
     )
@@ -133,11 +133,15 @@ def excluir(pncp_id: str, motivo: str) -> None:
     manifest = _manifest()
     manifest["notices"] = [n for n in manifest["notices"] if n["pncp_id"] != pncp_id]
     manifest["excluded"][pncp_id] = motivo
-    MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n")
+    MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 def _manifest() -> dict:
-    return json.loads(MANIFEST.read_text()) if MANIFEST.exists() else {"notices": [], "excluded": {}}
+    return (
+        json.loads(MANIFEST.read_text(encoding="utf-8"))
+        if MANIFEST.exists()
+        else {"notices": [], "excluded": {}}
+    )
 
 
 def _try(candidate: dict, frozen: list[dict]) -> str | None:

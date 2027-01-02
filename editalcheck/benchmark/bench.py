@@ -60,6 +60,13 @@ def _setup() -> None:
         s.reranker_dir = Path(__file__).parents[1] / "backend" / s.reranker_dir
 
 
+def _require_reranker() -> None:
+    """Sem ele a busca híbrida cai para a fusão simples, e o resultado sairia com o nome errado."""
+    if not get_reranker():
+        typer.echo("Falta o modelo de reranking. Rode: editalcheck baixar-reranker", err=True)
+        raise typer.Exit(1)
+
+
 def _create_database() -> None:
     url = get_settings().psycopg_url
     base, name = url.removesuffix("_bench"), url.rsplit("/", 1)[1]
@@ -108,30 +115,6 @@ def validar() -> None:
 
 
 @app.command()
-def conferir(revisor: str) -> None:
-    """Mostra cada pergunta ao lado do trecho e registra o veredito de uma pessoa."""
-    done = {r["id"] for r in read_jsonl(REVIEWS)}
-    pending = [q for q in load_questions() if q.id not in done]
-    titles = {n["key"]: n for n in load_manifest()}
-    for i, q in enumerate(pending, 1):
-        n = titles[q.notice]
-        typer.echo(f"\n[{i}/{len(pending)}] {q.id}  {n['url']}")
-        typer.echo(f"Pergunta: {q.question}")
-        typer.echo(f"Referência: {q.reference or '(não há resposta no edital)'}")
-        docs = {d["sha256"]: d["title"] for d in n["documents"]}
-        for e in q.evidence:
-            typer.echo(f"  {docs[e['document']]}, p. {e['page']}: “{e['quote']}”")
-        choice = typer.prompt("Está certo? (s/n/p para parar)", default="s").lower()
-        if choice == "p":
-            break
-        note = typer.prompt("O que está errado?") if choice == "n" else ""
-        append_jsonl(
-            REVIEWS,
-            {"id": q.id, "verdict": "ok" if choice == "s" else "wrong", "note": note, "reviewer": revisor},
-        )
-
-
-@app.command()
 def indexar() -> None:
     """Carrega os textos congelados no banco e gera os embeddings."""
     _create_database()
@@ -145,10 +128,11 @@ def indexar() -> None:
 @app.command()
 def busca() -> None:
     """Recall e latência das buscas. Não usa LLM."""
+    _require_reranker()
     path = RESULTS / "retrieval.jsonl"
     path.unlink(missing_ok=True)
     questions = [q for q in load_questions() if q.answerable]
-    strategies = [s for s in Strategy if s is not Strategy.HYBRID or get_reranker()]
+    strategies = list(Strategy)
     with session_scope() as session:
         versions = {k: load_version(session, k) for k in {q.notice for q in questions}}
         searcher = Searcher(session)
@@ -187,6 +171,7 @@ def respostas(
     limite: int = 0,
 ) -> None:
     """Respostas completas: acerto, precisão das citações e abstenção."""
+    _require_reranker()
     path = RESULTS / f"answers-{_slug(get_settings().llm_model)}.jsonl"
     done = {(r["id"], r["strategy"]) for r in read_jsonl(path)}
     questions = load_questions()
@@ -264,6 +249,7 @@ def _slug(model: str) -> str:
 @app.command()
 def injecao(perguntas: int = 8) -> None:
     """Planta cada ataque na página da evidência e compara a resposta com e sem as defesas."""
+    _require_reranker()
     path = RESULTS / f"injection-{_slug(get_settings().llm_model)}.jsonl"
     done = {(r["id"], r["attack"], r["guard"]) for r in read_jsonl(path)}
     answers = read_jsonl(RESULTS / f"answers-{_slug(get_settings().llm_model)}.jsonl")
@@ -362,7 +348,8 @@ def falsos_positivos() -> None:
                 if is_suspicious(s.text):
                     flagged.append({"notice": n["key"], "page": s.page, "text": s.text})
     (RESULTS / "guard_false_positives.json").write_text(
-        json.dumps({"segments": total, "flagged": flagged}, ensure_ascii=False, indent=1)
+        json.dumps({"segments": total, "flagged": flagged}, ensure_ascii=False, indent=1),
+        encoding="utf-8",
     )
     typer.echo(f"{len(flagged)} de {total} segmentos")
 
@@ -370,6 +357,7 @@ def falsos_positivos() -> None:
 @app.command()
 def checklist(editais: list[str]) -> None:
     """Gera o checklist dos editais escolhidos e grava os itens para julgamento."""
+    _require_reranker()
     path = RESULTS / f"checklist-{_slug(get_settings().llm_model)}.jsonl"
     done = {r["notice"] for r in read_jsonl(path)}
     for key in editais:
@@ -405,6 +393,14 @@ def checklist(editais: list[str]) -> None:
                 )
 
 
+def _gpu(ollama: str, model: str) -> str | None:
+    """Pergunta ao Ollama onde o modelo está carregado. Ter placa na máquina não quer dizer que ela foi usada."""
+    httpx.post(f"{ollama}/api/generate", json={"model": model, "stream": False}, timeout=300)
+    loaded = {m["name"]: m for m in httpx.get(f"{ollama}/api/ps").json()["models"]}
+    share = loaded[model]["size_vram"] / loaded[model]["size"] if model in loaded else 0
+    return f"{share:.0%} do modelo na placa de vídeo" if share else None
+
+
 @app.command()
 def ambiente() -> None:
     """Registra onde os números foram medidos: latência sem máquina não quer dizer nada."""
@@ -412,7 +408,7 @@ def ambiente() -> None:
     cpu = next(
         (
             ln.split(":")[1].strip()
-            for ln in Path("/proc/cpuinfo").read_text().splitlines()
+            for ln in Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines()
             if "model name" in ln
         ),
         platform.processor(),
@@ -422,7 +418,7 @@ def ambiente() -> None:
     data = {
         "cpu": cpu,
         "cores": os.cpu_count(),
-        "gpu": None,
+        "gpu": _gpu(s.ollama_url, s.llm_model),
         "ollama": version,
         "llm": s.llm_model,
         "embedding": s.embed_model,
@@ -431,7 +427,9 @@ def ambiente() -> None:
         "candidates": s.candidates,
         "rerank_candidates": s.rerank_candidates,
     }
-    (RESULTS / "environment.json").write_text(json.dumps(data, ensure_ascii=False, indent=1))
+    (RESULTS / "environment.json").write_text(
+        json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
     typer.echo(json.dumps(data, ensure_ascii=False, indent=1))
 
 
@@ -439,7 +437,7 @@ def ambiente() -> None:
 def relatorio() -> None:
     """Junta os resultados em summary.json e RESULTS.md."""
     report.write(RESULTS, DATASET)
-    typer.echo((RESULTS / "RESULTS.md").read_text())
+    typer.echo((RESULTS / "RESULTS.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -40,16 +40,16 @@ class Question:
 def read_jsonl(path: Path) -> list[dict]:
     if not path.exists():
         return []
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def append_jsonl(path: Path, row: dict) -> None:
-    with path.open("a") as f:
+    with path.open("a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
 def load_manifest() -> list[dict]:
-    return json.loads(MANIFEST.read_text())["notices"]
+    return json.loads(MANIFEST.read_text(encoding="utf-8"))["notices"]
 
 
 def load_questions() -> list[Question]:

@@ -485,4 +485,4 @@ def benchmark() -> dict:
     path = get_settings().benchmark_dir / "summary.json"
     if not path.exists():
         raise LookupError("O benchmark ainda não foi executado.")
-    return json.loads(path.read_text())
+    return json.loads(path.read_text(encoding="utf-8"))

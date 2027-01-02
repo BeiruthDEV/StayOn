@@ -48,16 +48,15 @@ docker compose up --build
 
 Na primeira vez, os modelos são baixados (uns 4 GB). Depois abra <http://localhost:3000> e cole o link de um edital do [PNCP](https://pncp.gov.br/app/editais).
 
-Com placa NVIDIA, adicione ao serviço `ollama` do `docker-compose.yml`:
+Com placa NVIDIA:
 
-```yaml
-    deploy:
-      resources:
-        reservations:
-          devices: [{ driver: nvidia, count: 1, capabilities: [gpu] }]
+```bash
+docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
 ```
 
-Para trocar os modelos, defina `LLM_MODEL` e `EMBED_MODEL` num arquivo `.env`. Depois de trocar o de embeddings, rode `docker compose exec api editalcheck reindexar`.
+Se o Ollama já roda na sua máquina, a porta 11434 está ocupada. Crie um arquivo `.env` com `OLLAMA_PORT=11500`. `DB_PORT`, `API_PORT` e `WEB_PORT` funcionam do mesmo jeito.
+
+Para trocar os modelos, defina `LLM_MODEL` e `EMBED_MODEL` no `.env`. Depois de trocar o de embeddings, rode `docker compose exec api editalcheck reindexar`.
 
 ### Linha de comando
 
