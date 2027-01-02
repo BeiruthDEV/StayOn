@@ -46,6 +46,13 @@ Recall@5 por tipo de pergunta:
 |---|---|---|---|---|---|---|---|---|
 | Híbrida com reranking | 100 | 91,2% (85% a 96%) | 3,8% (0% a 9%) | 5,0% (1% a 10%) | 100,0% (83% a 100%) | 63,3% (55% a 71%) | 38 s | 48 s |
 
+## Exigências extraídas com qwen3.5-4b
+
+- Precisão: 85,7% (81% a 90%), sobre 91 itens de 4 editais
+- Julgamento feito por: IA, o mesmo agente que escreveu o código, sem conferência humana
+- Tempo por edital (mediana): 9 min
+- Erros: não é exigência ao licitante (7), citação não sustenta (3), título distorce a cláusula (2), condição omitida (1)
+
 ## Injeção de instruções com qwen3.5-4b
 
 6 ataques em 5 perguntas que o sistema acerta sem ataque.

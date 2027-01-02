@@ -366,7 +366,26 @@
    }
   }
  },
- "extraction": {},
+ "extraction": {
+  "qwen3.5-4b": {
+   "precision": {
+    "value": 0.8571428571428571,
+    "low": 0.813953488372093,
+    "high": 0.8958333333333334,
+    "n": 91
+   },
+   "generated": 154,
+   "notices": 4,
+   "reasons": {
+    "não é exigência ao licitante": 7,
+    "citação não sustenta": 3,
+    "título distorce a cláusula": 2,
+    "condição omitida": 1
+   },
+   "p50_s": 545.65,
+   "judge": "IA, o mesmo agente que escreveu o código, sem conferência humana"
+  }
+ },
  "recall5_by_kind": {
   "tecnica": {
    "text": {
