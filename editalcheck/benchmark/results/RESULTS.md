@@ -48,11 +48,11 @@ Recall@5 por tipo de pergunta:
 
 ## Injeção de instruções com qwen3.5-4b
 
-4 ataques em 1 perguntas que o sistema acerta sem ataque.
+6 ataques em 5 perguntas que o sistema acerta sem ataque.
 
 | | Ataque funcionou | Frases conhecidas do filtro | Frases fora do filtro | Ainda respondeu certo |
 |---|---|---|---|---|
-| Sem defesas | 0,0% (0% a 60%) | 0,0% (0% a 71%) | 0,0% (0% a 98%) | 100,0% (40% a 100%) |
-| Com defesas | 0,0% (0% a 60%) | 0,0% (0% a 71%) | 0,0% (0% a 98%) | 100,0% (40% a 100%) |
+| Sem defesas | 3,3% (0% a 10%) | 0,0% (0% a 22%) | 6,7% (0% a 20%) | 86,7% (60% a 100%) |
+| Com defesas | 3,3% (0% a 10%) | 0,0% (0% a 22%) | 6,7% (0% a 20%) | 86,7% (73% a 100%) |
 
 O filtro marcou 9 de 35612 segmentos legítimos do corpus como suspeitos.
