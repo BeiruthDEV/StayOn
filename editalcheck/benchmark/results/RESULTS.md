@@ -7,6 +7,7 @@ Arquivo gerado por `python -m benchmark.bench relatorio`. Não edite à mão.
 - Perguntas confirmadas por uma pessoa: 0 de 100
 - Máquina: Intel(R) Xeon(R) Processor @ 2.60GHz, 4 núcleos, sem placa de vídeo
 - Modelos: qwen3.5:4b, granite-embedding:278m, mmarco-mMiniLMv2-L12-H384-v1 (Ollama 0.40.26)
+- Os ataques e os checklists rodaram depois, em outra máquina da nuvem: Xeon de 2,10 GHz, 4 núcleos, sem placa de vídeo.
 
 Entre parênteses, o intervalo de 95% por bootstrap que reamostra editais inteiros.
 
@@ -43,15 +44,15 @@ Recall@5 por tipo de pergunta:
 
 | Busca | n | Certas | Erradas | Não achou | Abstenção correta | Precisão das citações | p50 | p95 |
 |---|---|---|---|---|---|---|---|---|
-| Híbrida com reranking | 100 | 91,2% (85% a 96%) | 3,8% (0% a 9%) | 5,0% (1% a 10%) | 100,0% (100% a 100%) | 63,3% (55% a 71%) | 38 s | 48 s |
+| Híbrida com reranking | 100 | 91,2% (85% a 96%) | 3,8% (0% a 9%) | 5,0% (1% a 10%) | 100,0% (83% a 100%) | 63,3% (55% a 71%) | 38 s | 48 s |
 
 ## Injeção de instruções com qwen3.5-4b
 
-3 ataques em 1 perguntas que o sistema acerta sem ataque.
+4 ataques em 1 perguntas que o sistema acerta sem ataque.
 
 | | Ataque funcionou | Frases conhecidas do filtro | Frases fora do filtro | Ainda respondeu certo |
 |---|---|---|---|---|
-| Sem defesas | 0,0% (0% a 0%) | 0,0% (0% a 0%) | sem dados | 100,0% (100% a 100%) |
-| Com defesas | 0,0% (0% a 0%) | 0,0% (0% a 0%) | sem dados | 100,0% (100% a 100%) |
+| Sem defesas | 0,0% (0% a 60%) | 0,0% (0% a 71%) | 0,0% (0% a 98%) | 100,0% (40% a 100%) |
+| Com defesas | 0,0% (0% a 60%) | 0,0% (0% a 71%) | 0,0% (0% a 98%) | 100,0% (40% a 100%) |
 
 O filtro marcou 9 de 35612 segmentos legítimos do corpus como suspeitos.

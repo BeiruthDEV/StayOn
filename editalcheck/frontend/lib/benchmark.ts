@@ -14,7 +14,14 @@ type Answers = Record<"correct" | "wrong" | "missed" | "abstention" | "citation_
 type Attack = Record<"overall" | "known" | "unknown" | "still_correct", Estimate>;
 
 export type Benchmark = {
-  environment: { cpu: string; cores: number; gpu: string | null; embedding: string; reranker: string | null };
+  environment: {
+    cpu: string;
+    cores: number;
+    gpu: string | null;
+    embedding: string;
+    reranker: string | null;
+    note?: string;
+  };
   dataset: {
     notices: number;
     pages: number;

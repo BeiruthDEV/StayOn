@@ -1,4 +1,8 @@
-"""Junta as cenas gravadas em um MP4. Uso: python demo/build.py <pasta-das-cenas> <saida.mp4> cena1 cena2..."""
+"""Junta as cenas gravadas em um MP4.
+
+Uso: python demo/build.py <pasta-das-cenas> <saida.mp4> cena1 cena2...
+Para usar só um pedaço, em segundos da cena já acelerada: prazos@2-10
+"""
 
 import json
 import subprocess
@@ -19,13 +23,19 @@ def video_time(t: float, fast: list[dict]) -> float:
     return t - saved
 
 
-for name in scenes:
+for spec in scenes:
+    name, _, cut = spec.partition("@")
     folder = (Path(source) / name).resolve()
     scene = json.loads((folder / "scene.json").read_text())
     frames = scene["frames"]
     times = [video_time(f["t"], scene["fast"]) for f in frames] + [video_time(scene["end"], scene["fast"])]
+    times = [t - times[0] for t in times]
+    first, last = map(float, cut.split("-")) if cut else (0.0, times[-1])
     for i, frame in enumerate(frames):
-        duration = max(0.001, times[i + 1] - times[i])
+        duration = min(times[i + 1], last) - max(times[i], first)
+        if cut and duration <= 0:
+            continue
+        duration = max(0.001, duration)
         lines += [f"file '{folder / frame['file']}'", f"duration {duration:.4f}"]
         total += duration
 lines.append(lines[-2])

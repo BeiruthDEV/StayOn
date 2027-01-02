@@ -197,6 +197,7 @@ export default function Page() {
             ["Placa de vídeo", env.gpu ?? "nenhuma"],
             ["Embeddings", env.embedding],
             ["Reranking", env.reranker ?? "desligado"],
+            ...(env.note ? [["Observação", env.note]] : []),
           ].map(([k, v]) => (
             <div key={k}>
               <dt className="text-muted">{k}</dt>

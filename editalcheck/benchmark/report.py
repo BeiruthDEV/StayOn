@@ -70,7 +70,7 @@ def paired(rows: list[dict], key: str, a: str, b: str) -> dict:
         for r in groups.get(a, [])
         if r["id"] in other
     ]
-    e = bootstrap(diffs, mean("d"))
+    e = bootstrap(diffs, mean("d"), proportion=False)
     return {
         "a": a,
         "b": b,
@@ -222,6 +222,7 @@ def _markdown(s: dict, results: Path) -> str:
         f"- Perguntas confirmadas por uma pessoa: {d['human_confirmed']} de {d['questions']}",
         f"- Máquina: {e['cpu']}, {e['cores']} núcleos, {e['gpu'] or 'sem placa de vídeo'}",
         f"- Modelos: {e['llm']}, {e['embedding']}, {e['reranker'] or 'sem reranker'} (Ollama {e['ollama']})",
+        *([f"- {e['note']}"] if e.get("note") else []),
         "",
         "Entre parênteses, o intervalo de 95% por bootstrap que reamostra editais inteiros.",
         "",

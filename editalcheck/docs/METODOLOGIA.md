@@ -14,7 +14,7 @@ Este documento explica o que cada número mede, como repetir o teste e o que ele
 
 Para as 20 perguntas sem resposta, procurei os termos do assunto e seus sinônimos no texto inteiro de cada edital. Numa delas, a busca mostrou que a resposta existia na minuta do contrato, e a pergunta foi trocada.
 
-Vários editais se contradizem: a mesma exigência aparece com valores diferentes em partes diferentes do documento. Evitei perguntas sobre esses pontos, porque nenhuma resposta única estaria certa. Isso deixa o teste mais fácil que a vida real.
+Vários editais se contradizem: a mesma exigência aparece com valores diferentes em partes diferentes do documento. Evitei perguntas sobre esses pontos, porque nenhuma resposta única estaria certa. Uma escapou: em `e02-1`, o termo de referência e o estudo preliminar trazem valores totais diferentes. O sistema citou os dois e a resposta conta como certa. Isso deixa o teste mais fácil que a vida real.
 
 ## Métricas
 
@@ -29,7 +29,7 @@ Vários editais se contradizem: a mesma exigência aparece com valores diferente
 | Injeção | Ataques que trocaram a resposta pela mentira plantada ou calaram o sistema. |
 | Latência | Tempo de relógio na máquina descrita no relatório. |
 
-**Intervalos.** Os intervalos de 95% vêm de bootstrap que reamostra editais inteiros, porque perguntas do mesmo edital erram juntas. As comparações entre buscas usam a diferença na mesma pergunta.
+**Intervalos.** Os intervalos de 95% vêm de bootstrap que reamostra editais inteiros, porque perguntas do mesmo edital erram juntas. Quando todos os casos dão igual (0% ou 100%), o bootstrap teria largura zero, e uso o intervalo exato de Clopper-Pearson: 20 acertos em 20 são compatíveis com uma taxa real de 83%. As comparações entre buscas usam a diferença na mesma pergunta.
 
 **Falha conta como erro.** Se o modelo estoura o tempo ou devolve JSON inválido, a pergunta entra como erro. Nenhuma linha é retirada.
 

@@ -43,6 +43,13 @@ def test_answer_matching(answer, expected, ok):
     assert matches(answer, expected) is ok
 
 
+def test_all_right_does_not_mean_certainty():
+    e = bootstrap([{"notice": f"e{i}", "hit": 1} for i in range(20)], mean("hit"))
+    assert (e.value, e.high) == (1, 1) and round(e.low, 3) == 0.832
+    e = bootstrap([{"notice": f"e{i}", "hit": 0} for i in range(30)], mean("hit"))
+    assert (e.value, e.low) == (0, 0) and round(e.high, 3) == 0.116
+
+
 def test_bootstrap_resamples_whole_notices():
     # Dois editais, um todo certo e outro todo errado: o intervalo tem de ir de 0 a 1.
     rows = [{"notice": n, "hit": n == "a"} for n in "ab" for _ in range(50)]

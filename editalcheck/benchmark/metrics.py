@@ -64,11 +64,13 @@ def bootstrap(
     cluster: str = "notice",
     rounds: int = 4000,
     seed: int = 7,
+    proportion: bool = True,
 ) -> Estimate:
     """Intervalo de 95% reamostrando editais inteiros.
 
     Perguntas do mesmo edital erram e acertam juntas. Reamostrar pergunta a pergunta daria um intervalo
-    estreito demais.
+    estreito demais. Se todos os casos dão igual (0% ou 100%), reamostrar não muda nada e o intervalo sairia
+    com largura zero. Nesse caso vale o intervalo exato de Clopper-Pearson.
     """
     if not rows:
         return Estimate(math.nan, math.nan, math.nan, 0)
@@ -83,7 +85,11 @@ def bootstrap(
             samples.append(value)
     samples.sort()
     low, high = samples[int(0.025 * len(samples))], samples[min(len(samples) - 1, int(0.975 * len(samples)))]
-    return Estimate(statistic(rows), low, high, len(rows))
+    value = statistic(rows)
+    if proportion and low == high == value and value in (0, 1):
+        margin = 1 - 0.025 ** (1 / len(rows))
+        low, high = max(0.0, value - margin), min(1.0, value + margin)
+    return Estimate(value, low, high, len(rows))
 
 
 def mean(key: str) -> Callable[[Sequence[dict]], float]:
